@@ -1,3 +1,5 @@
+import '../../../auth/domain/entities/crm_module.dart';
+import '../../../user_management/domain/entities/managed_user.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/employment_status.dart';
 import '../../domain/inputs/create_employee_input.dart';
@@ -7,13 +9,18 @@ import '../../domain/validation/employee_validators.dart';
 
 /// In-memory mock store for HR Employee records.
 ///
-/// Provides deterministic seeding, immutable defensive copies, and validation.
+/// Provides deterministic seeding, immutable defensive copies, validation,
+/// and optional live synchronization with platform user accounts.
 class MockEmployeeStore {
   final Map<String, Employee> _employees = {};
+  final List<ManagedUser> Function()? _usersProvider;
+  final Set<String> _manuallyEditedIds = {};
   int _sequence = 100;
 
-  MockEmployeeStore() {
+  MockEmployeeStore({List<ManagedUser> Function()? usersProvider})
+    : _usersProvider = usersProvider {
     _seedDefaultEmployees();
+    _syncWithPlatformUsers();
   }
 
   void _seedDefaultEmployees() {
@@ -98,11 +105,14 @@ class MockEmployeeStore {
   /// Resets store to initial seed state.
   void reset() {
     _employees.clear();
+    _manuallyEditedIds.clear();
     _sequence = 100;
     _seedDefaultEmployees();
+    _syncWithPlatformUsers();
   }
 
   List<Employee> getAll() {
+    _syncWithPlatformUsers();
     final list = _employees.values.toList();
     list.sort(
       (a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
@@ -111,7 +121,101 @@ class MockEmployeeStore {
   }
 
   Employee? getById(String id) {
+    _syncWithPlatformUsers();
     return _employees[id];
+  }
+
+  void _syncWithPlatformUsers() {
+    final provider = _usersProvider;
+    if (provider == null) return;
+    final users = provider();
+    for (final user in users) {
+      Employee? linked;
+      for (final existing in _employees.values) {
+        if (existing.userId == user.id || existing.userId == user.userId) {
+          linked = existing;
+          break;
+        }
+      }
+
+      if (linked == null) {
+        final code = _nextAvailableEmployeeCode();
+        final id = 'emp_usr_${user.id}';
+        final (department, designation) = _roleDetailsForUser(user);
+        final phoneSuffix = (106 + _employees.length).toString().padLeft(
+          4,
+          '0',
+        );
+        _employees[id] = Employee(
+          id: id,
+          employeeCode: code,
+          fullName: user.displayName,
+          email: '${user.userId.trim().toLowerCase()}@enterprise.com',
+          phone: '+1 555-$phoneSuffix',
+          documentNumber: 'ID-$code',
+          department: department,
+          designation: designation,
+          employmentStatus: user.isActive
+              ? EmploymentStatus.active
+              : EmploymentStatus.inactive,
+          joiningDate: DateTime(2026, 1, 1),
+          userId: user.id,
+          createdAt: DateTime(2026, 1, 1),
+        );
+        continue;
+      }
+
+      final syncedStatus = !user.isActive
+          ? EmploymentStatus.inactive
+          : (linked.employmentStatus == EmploymentStatus.inactive
+                ? EmploymentStatus.active
+                : linked.employmentStatus);
+      final isAutoProvisioned = linked.id.startsWith('emp_usr_');
+      final nextName =
+          (isAutoProvisioned && !_manuallyEditedIds.contains(linked.id))
+          ? user.displayName
+          : linked.fullName;
+
+      if (nextName != linked.fullName ||
+          syncedStatus != linked.employmentStatus) {
+        _employees[linked.id] = linked.copyWith(
+          fullName: nextName,
+          employmentStatus: syncedStatus,
+          updatedAt: DateTime.now(),
+        );
+      }
+    }
+  }
+
+  String _nextAvailableEmployeeCode() {
+    var nextNumber = 6;
+    while (true) {
+      final candidate = 'EMP-${nextNumber.toString().padLeft(3, '0')}';
+      final exists = _employees.values.any(
+        (e) => e.employeeCode?.toLowerCase() == candidate.toLowerCase(),
+      );
+      if (!exists) return candidate;
+      nextNumber++;
+    }
+  }
+
+  static (String, String) _roleDetailsForUser(ManagedUser user) {
+    if (user.isAdmin) {
+      return ('Administration', 'System Administrator');
+    }
+    if (user.modules.contains(CrmModule.hrPayroll)) {
+      return ('Human Resources', 'HR Specialist');
+    }
+    if (user.modules.contains(CrmModule.leadManagement) ||
+        user.modules.contains(CrmModule.calling)) {
+      return ('Sales & Marketing', 'Sales Representative');
+    }
+    if (user.modules.contains(CrmModule.inventory) ||
+        user.modules.contains(CrmModule.purchase) ||
+        user.modules.contains(CrmModule.vendorManagement)) {
+      return ('Inventory & Logistics', 'Operations Coordinator');
+    }
+    return ('Operations', 'Enterprise Associate');
   }
 
   Employee create(CreateEmployeeInput input) {
@@ -234,6 +338,7 @@ class MockEmployeeStore {
       updatedAt: now,
     );
 
+    _manuallyEditedIds.add(input.id);
     _employees[input.id] = updated;
     return updated;
   }

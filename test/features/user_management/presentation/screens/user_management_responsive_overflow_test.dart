@@ -7,7 +7,7 @@ import 'package:enterprise_crm/features/user_management/presentation/screens/cre
 import 'package:enterprise_crm/features/user_management/presentation/screens/edit_user_screen.dart';
 import 'package:enterprise_crm/features/user_management/presentation/screens/user_details_screen.dart';
 import 'package:enterprise_crm/features/user_management/presentation/screens/users_and_access_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

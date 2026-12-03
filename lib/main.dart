@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/bootstrap/api_crm_dependencies.dart';
 import 'app/bootstrap/crm_dependencies.dart';

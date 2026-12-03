@@ -10,7 +10,7 @@ import 'package:enterprise_crm/features/inventory/domain/entities/inventory_quer
 import 'package:enterprise_crm/features/inventory/domain/entities/inventory_stock_status.dart';
 import 'package:enterprise_crm/features/inventory/presentation/screens/create_inventory_item_screen.dart';
 import 'package:enterprise_crm/features/inventory/presentation/screens/edit_inventory_item_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -19,7 +19,7 @@ import 'package:enterprise_crm/features/leads/presentation/screens/edit_lead_scr
 import 'package:enterprise_crm/features/leads/presentation/screens/lead_dashboard_screen.dart';
 import 'package:enterprise_crm/features/leads/presentation/screens/lead_details_screen.dart';
 import 'package:enterprise_crm/features/leads/presentation/screens/lead_list_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeRepository implements LeadRepository {

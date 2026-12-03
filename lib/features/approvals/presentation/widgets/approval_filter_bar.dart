@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../features/auth/domain/entities/crm_module.dart';
 import '../../../dashboard/presentation/mappers/crm_module_presentation.dart';
 import '../../domain/entities/approval_priority.dart';

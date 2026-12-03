@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable user-friendly error state with retry action.
 class HrErrorState extends StatelessWidget {

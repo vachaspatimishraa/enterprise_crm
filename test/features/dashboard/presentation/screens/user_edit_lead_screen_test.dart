@@ -19,7 +19,7 @@ import 'package:enterprise_crm/features/leads/domain/entities/lead_source.dart';
 import 'package:enterprise_crm/features/leads/domain/entities/lead_status.dart';
 import 'package:enterprise_crm/features/leads/domain/entities/lead_summary.dart';
 import 'package:enterprise_crm/features/leads/domain/repositories/lead_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

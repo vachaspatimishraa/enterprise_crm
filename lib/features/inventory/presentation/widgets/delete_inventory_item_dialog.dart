@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/inventory_item.dart';
 import '../utils/inventory_display_formatters.dart';

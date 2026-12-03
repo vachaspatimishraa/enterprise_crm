@@ -1,6 +1,5 @@
-// ignore_for_file: deprecated_member_use
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../auth/domain/entities/current_user.dart';
 import '../../domain/entities/dispatch_filter_query.dart';
@@ -226,47 +225,61 @@ class _DispatchExportDialogState extends State<DispatchExportDialog> {
             ),
             const SizedBox(height: 8),
 
-            RadioListTile<DispatchExportFormat>(
-              key: const Key('dispatch_export_format_pdf'),
-              dense: true,
-              value: DispatchExportFormat.pdf,
+            RadioGroup<DispatchExportFormat>(
               groupValue: _format,
-              title: const Text('PDF Document (.pdf)'),
-              subtitle: Text(canPdf
-                  ? 'Formatted multi-page register report'
-                  : 'Permission required (dispatch.export.pdf)'),
-              secondary: const Icon(Icons.picture_as_pdf_outlined),
-              onChanged: (_isExporting || !canPdf)
-                  ? null
-                  : (v) => setState(() => _format = v!),
-            ),
-            RadioListTile<DispatchExportFormat>(
-              key: const Key('dispatch_export_format_xlsx'),
-              dense: true,
-              value: DispatchExportFormat.xlsx,
-              groupValue: _format,
-              title: const Text('Excel Spreadsheet (.xlsx)'),
-              subtitle: Text(canXlsx
-                  ? 'Styled spreadsheet with all metadata'
-                  : 'Permission required (dispatch.export.xlsx)'),
-              secondary: const Icon(Icons.table_chart_outlined),
-              onChanged: (_isExporting || !canXlsx)
-                  ? null
-                  : (v) => setState(() => _format = v!),
-            ),
-            RadioListTile<DispatchExportFormat>(
-              key: const Key('dispatch_export_format_csv'),
-              dense: true,
-              value: DispatchExportFormat.csv,
-              groupValue: _format,
-              title: const Text('CSV Document (.csv)'),
-              subtitle: Text(canCsv
-                  ? 'Plain text comma-separated values'
-                  : 'Permission required (dispatch.export.csv)'),
-              secondary: const Icon(Icons.text_snippet_outlined),
-              onChanged: (_isExporting || !canCsv)
-                  ? null
-                  : (v) => setState(() => _format = v!),
+              onChanged: (v) {
+                if (_isExporting || v == null) return;
+                final allowed = switch (v) {
+                  DispatchExportFormat.pdf => canPdf,
+                  DispatchExportFormat.xlsx => canXlsx,
+                  DispatchExportFormat.csv => canCsv,
+                };
+                if (allowed) setState(() => _format = v);
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RadioListTile<DispatchExportFormat>(
+                    key: const Key('dispatch_export_format_pdf'),
+                    dense: true,
+                    value: DispatchExportFormat.pdf,
+                    enabled: !_isExporting && canPdf,
+                    title: const Text('PDF Document (.pdf)'),
+                    subtitle: Text(
+                      canPdf
+                          ? 'Formatted multi-page register report'
+                          : 'Permission required (dispatch.export.pdf)',
+                    ),
+                    secondary: const Icon(Icons.picture_as_pdf_outlined),
+                  ),
+                  RadioListTile<DispatchExportFormat>(
+                    key: const Key('dispatch_export_format_xlsx'),
+                    dense: true,
+                    value: DispatchExportFormat.xlsx,
+                    enabled: !_isExporting && canXlsx,
+                    title: const Text('Excel Spreadsheet (.xlsx)'),
+                    subtitle: Text(
+                      canXlsx
+                          ? 'Styled spreadsheet with all metadata'
+                          : 'Permission required (dispatch.export.xlsx)',
+                    ),
+                    secondary: const Icon(Icons.table_chart_outlined),
+                  ),
+                  RadioListTile<DispatchExportFormat>(
+                    key: const Key('dispatch_export_format_csv'),
+                    dense: true,
+                    value: DispatchExportFormat.csv,
+                    enabled: !_isExporting && canCsv,
+                    title: const Text('CSV Document (.csv)'),
+                    subtitle: Text(
+                      canCsv
+                          ? 'Plain text comma-separated values'
+                          : 'Permission required (dispatch.export.csv)',
+                    ),
+                    secondary: const Icon(Icons.text_snippet_outlined),
+                  ),
+                ],
+              ),
             ),
             const Divider(height: 24),
             Text(
@@ -274,23 +287,34 @@ class _DispatchExportDialogState extends State<DispatchExportDialog> {
               style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            RadioListTile<DispatchExportScope>(
-              key: const Key('dispatch_export_scope_all'),
-              dense: true,
-              value: DispatchExportScope.all,
+            RadioGroup<DispatchExportScope>(
               groupValue: _scope,
-              title: const Text('All Dispatches'),
-              subtitle: const Text('Export entire dispatch registry'),
-              onChanged: _isExporting ? null : (v) => setState(() => _scope = v!),
-            ),
-            RadioListTile<DispatchExportScope>(
-              key: const Key('dispatch_export_scope_filtered'),
-              dense: true,
-              value: DispatchExportScope.filtered,
-              groupValue: _scope,
-              title: const Text('Current Filtered Results'),
-              subtitle: const Text('Only dispatches matching current status/search'),
-              onChanged: _isExporting ? null : (v) => setState(() => _scope = v!),
+              onChanged: (v) {
+                if (!_isExporting && v != null) setState(() => _scope = v);
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RadioListTile<DispatchExportScope>(
+                    key: const Key('dispatch_export_scope_all'),
+                    dense: true,
+                    value: DispatchExportScope.all,
+                    enabled: !_isExporting,
+                    title: const Text('All Dispatches'),
+                    subtitle: const Text('Export entire dispatch registry'),
+                  ),
+                  RadioListTile<DispatchExportScope>(
+                    key: const Key('dispatch_export_scope_filtered'),
+                    dense: true,
+                    value: DispatchExportScope.filtered,
+                    enabled: !_isExporting,
+                    title: const Text('Current Filtered Results'),
+                    subtitle: const Text(
+                      'Only dispatches matching current status/search',
+                    ),
+                  ),
+                ],
+              ),
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 12),

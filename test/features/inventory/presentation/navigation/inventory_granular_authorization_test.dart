@@ -24,7 +24,7 @@ import 'package:enterprise_crm/features/inventory/presentation/screens/create_in
 import 'package:enterprise_crm/features/inventory/presentation/screens/edit_inventory_item_screen.dart';
 import 'package:enterprise_crm/features/inventory/presentation/screens/inventory_import_screen.dart';
 import 'package:enterprise_crm/features/inventory/presentation/screens/set_opening_stock_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _StrictZeroCallRepository implements InventoryRepository {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compact, reusable navigation card for implemented Attendance capabilities.
 class AttendanceFeatureCard extends StatelessWidget {

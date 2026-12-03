@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Enterprise brand accent palettes selectable per workspace/user preference.
 enum CrmBrandTheme {

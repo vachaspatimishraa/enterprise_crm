@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/attendance_record.dart';
 import '../widgets/attendance_status_badge.dart';

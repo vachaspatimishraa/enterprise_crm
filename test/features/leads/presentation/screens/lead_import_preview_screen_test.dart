@@ -4,7 +4,7 @@ import 'package:enterprise_crm/features/leads/presentation/models/lead_import_pa
 import 'package:enterprise_crm/features/leads/presentation/models/lead_import_preview.dart';
 import 'package:enterprise_crm/features/leads/presentation/models/lead_import_structure_analysis.dart';
 import 'package:enterprise_crm/features/leads/presentation/screens/lead_import_preview_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

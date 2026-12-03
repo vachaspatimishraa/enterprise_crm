@@ -2,7 +2,7 @@ import 'package:enterprise_crm/features/notifications/data/mock/mock_notificatio
 import 'package:enterprise_crm/features/notifications/data/repositories/mock_notification_repository.dart';
 import 'package:enterprise_crm/features/notifications/presentation/cubit/notification_cubit.dart';
 import 'package:enterprise_crm/features/notifications/presentation/screens/notification_center_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/mock_auth_test_fixtures.dart';

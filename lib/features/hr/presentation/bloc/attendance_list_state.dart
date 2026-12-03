@@ -4,6 +4,8 @@ enum AttendanceListStatus { initial, loading, loaded, failure }
 
 enum AttendanceViewMode { list, calendar }
 
+enum AttendanceSortOrder { newestFirst, oldestFirst }
+
 /// Immutable state for the Attendance Management workflow.
 class AttendanceListState {
   final AttendanceListStatus status;
@@ -12,8 +14,11 @@ class AttendanceListState {
   final String searchQuery;
   final String? selectedStatus;
   final DateTime? selectedDate;
+  final DateTime? startDate;
+  final DateTime? endDate;
   final String? selectedEmployeeId;
   final AttendanceViewMode viewMode;
+  final AttendanceSortOrder sortOrder;
   final String? errorMessage;
 
   const AttendanceListState({
@@ -23,8 +28,11 @@ class AttendanceListState {
     this.searchQuery = '',
     this.selectedStatus,
     this.selectedDate,
+    this.startDate,
+    this.endDate,
     this.selectedEmployeeId,
     this.viewMode = AttendanceViewMode.list,
+    this.sortOrder = AttendanceSortOrder.newestFirst,
     this.errorMessage,
   });
 
@@ -34,10 +42,13 @@ class AttendanceListState {
   bool get isFailure => status == AttendanceListStatus.failure;
   bool get isEmpty => isLoaded && filteredRecords.isEmpty;
 
+  bool get hasDateRange => startDate != null || endDate != null;
+
   bool get hasActiveFilters =>
       searchQuery.trim().isNotEmpty ||
       selectedStatus != null ||
       selectedDate != null ||
+      hasDateRange ||
       selectedEmployeeId != null;
 
   /// Returns all records matching a specific calendar [day] (year, month, day).
@@ -57,8 +68,11 @@ class AttendanceListState {
     String? searchQuery,
     String? Function()? selectedStatus,
     DateTime? Function()? selectedDate,
+    DateTime? Function()? startDate,
+    DateTime? Function()? endDate,
     String? Function()? selectedEmployeeId,
     AttendanceViewMode? viewMode,
+    AttendanceSortOrder? sortOrder,
     String? Function()? errorMessage,
   }) {
     return AttendanceListState(
@@ -70,10 +84,13 @@ class AttendanceListState {
           ? selectedStatus()
           : this.selectedStatus,
       selectedDate: selectedDate != null ? selectedDate() : this.selectedDate,
+      startDate: startDate != null ? startDate() : this.startDate,
+      endDate: endDate != null ? endDate() : this.endDate,
       selectedEmployeeId: selectedEmployeeId != null
           ? selectedEmployeeId()
           : this.selectedEmployeeId,
       viewMode: viewMode ?? this.viewMode,
+      sortOrder: sortOrder ?? this.sortOrder,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
     );
   }
@@ -86,8 +103,11 @@ class AttendanceListState {
         other.searchQuery == searchQuery &&
         other.selectedStatus == selectedStatus &&
         other.selectedDate == selectedDate &&
+        other.startDate == startDate &&
+        other.endDate == endDate &&
         other.selectedEmployeeId == selectedEmployeeId &&
         other.viewMode == viewMode &&
+        other.sortOrder == sortOrder &&
         other.errorMessage == errorMessage;
   }
 
@@ -97,8 +117,11 @@ class AttendanceListState {
     searchQuery,
     selectedStatus,
     selectedDate,
+    startDate,
+    endDate,
     selectedEmployeeId,
     viewMode,
+    sortOrder,
     errorMessage,
   );
 }

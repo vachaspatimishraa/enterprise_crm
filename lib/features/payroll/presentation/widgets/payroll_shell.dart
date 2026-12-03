@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../auth/domain/entities/current_user.dart';
@@ -15,6 +15,7 @@ class PayrollShell extends StatelessWidget {
   final Widget body;
   final PreferredSizeWidget? appBarBottom;
   final Widget? floatingActionButton;
+  final VoidCallback? onRefresh;
 
   const PayrollShell({
     super.key,
@@ -25,6 +26,7 @@ class PayrollShell extends StatelessWidget {
     required this.body,
     this.appBarBottom,
     this.floatingActionButton,
+    this.onRefresh,
   });
 
   @override
@@ -38,7 +40,19 @@ class PayrollShell extends StatelessWidget {
         final wide = constraints.maxWidth >= desktopNavigationBreakpoint;
         return Scaffold(
           key: const Key('payroll_shell'),
-          appBar: AppBar(title: Text(title), bottom: appBarBottom),
+          appBar: AppBar(
+            title: Text(title),
+            bottom: appBarBottom,
+            actions: [
+              if (onRefresh != null)
+                IconButton(
+                  key: const Key('payroll_refresh_button'),
+                  tooltip: 'Refresh',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: onRefresh,
+                ),
+            ],
+          ),
           drawer: wide
               ? null
               : Drawer(

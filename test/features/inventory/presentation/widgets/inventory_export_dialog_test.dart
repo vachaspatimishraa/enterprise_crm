@@ -17,7 +17,7 @@ import 'package:enterprise_crm/features/inventory/presentation/screens/inventory
 import 'package:enterprise_crm/features/inventory/presentation/services/inventory_export_file_delivery_service.dart';
 import 'package:enterprise_crm/features/inventory/domain/policies/inventory_export_policy.dart';
 import 'package:enterprise_crm/features/inventory/presentation/widgets/inventory_export_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeExportFileSaver implements InventoryExportFileSaver {

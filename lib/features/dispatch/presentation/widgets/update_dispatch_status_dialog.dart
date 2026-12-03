@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/dispatch_status.dart';
 
 /// Modal dialog enabling dispatchers to transition a dispatch order's status with optional remarks.

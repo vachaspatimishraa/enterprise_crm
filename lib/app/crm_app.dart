@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:material_ui/material_ui.dart';
 
 import 'bootstrap/hr_payroll_dependencies.dart';
 import '../core/config/app_config.dart';
@@ -545,6 +547,18 @@ class _CrmAppState extends State<CrmApp> {
     if (_employeeKpiRepository != null) {
       app = RepositoryProvider<EmployeeKpiRepository>.value(
         value: _employeeKpiRepository!,
+        child: app,
+      );
+    }
+    if (_payrollConfigurationRepository != null) {
+      app = RepositoryProvider<PayrollConfigurationRepository>.value(
+        value: _payrollConfigurationRepository!,
+        child: app,
+      );
+    }
+    if (_payrollOperationsRepository != null) {
+      app = RepositoryProvider<PayrollOperationsRepository>.value(
+        value: _payrollOperationsRepository!,
         child: app,
       );
     }

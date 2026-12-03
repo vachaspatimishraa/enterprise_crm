@@ -17,7 +17,7 @@ import 'package:enterprise_crm/features/user_management/data/repositories/mock_u
 import 'package:enterprise_crm/features/user_management/domain/entities/managed_user.dart';
 import 'package:enterprise_crm/features/user_management/domain/inputs/update_managed_user_input.dart';
 import 'package:enterprise_crm/features/user_management/presentation/screens/users_and_access_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _SpyUserManagementRepository extends MockUserManagementRepository {

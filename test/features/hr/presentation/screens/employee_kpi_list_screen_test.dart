@@ -9,7 +9,7 @@ import 'package:enterprise_crm/features/hr/data/repositories/mock_employee_repos
 import 'package:enterprise_crm/features/hr/domain/entities/employee_kpi.dart';
 import 'package:enterprise_crm/features/hr/domain/repositories/employee_kpi_repository.dart';
 import 'package:enterprise_crm/features/hr/presentation/screens/employee_kpi_list_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FailingKpiRepo implements EmployeeKpiRepository {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/config/app_config.dart';
@@ -73,6 +73,7 @@ class PayrollOperationsScreen extends StatelessWidget {
       config: config,
       selectedRoute: _routeFor(workspace),
       title: workspace.label,
+      onRefresh: () => context.read<PayrollOperationsCubit>().load(),
       body: KeyedSubtree(
         key: Key('payroll_${workspace.name}_screen'),
         child: BlocConsumer<PayrollOperationsCubit, PayrollOperationsState>(
@@ -93,38 +94,65 @@ class PayrollOperationsScreen extends StatelessWidget {
                 );
             }
           },
-          builder: (context, state) => switch (state) {
-            PayrollOperationsLoading() => const SingleChildScrollView(
-              padding: EdgeInsets.all(20),
-              child: PayrollSkeleton(rows: 5),
-            ),
-            PayrollOperationsFailure(:final message) => _LoadFailure(message),
-            PayrollOperationsReady(:final data, :final busy) => Stack(
-              children: [
-                switch (workspace) {
-                  PayrollWorkspace.compensation => _CompensationView(
-                    user: user,
-                    data: data,
-                  ),
-                  PayrollWorkspace.inputs => _InputsView(data: data),
-                  PayrollWorkspace.runs => _RunsView(user: user, data: data),
-                  PayrollWorkspace.payslips => _PayslipsView(data: data),
-                  PayrollWorkspace.payments => _PaymentsView(
-                    user: user,
-                    data: data,
-                  ),
-                  PayrollWorkspace.reports => _ReportsView(data: data),
-                },
-                if (busy)
-                  const Positioned.fill(
-                    child: ColoredBox(
-                      color: Color(0x22000000),
-                      child: Center(child: CircularProgressIndicator()),
+          builder: (context, state) => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: switch (state) {
+              PayrollOperationsLoading() => const SingleChildScrollView(
+                key: ValueKey('payroll_ops_loading'),
+                padding: EdgeInsets.all(20),
+                child: PayrollSkeleton(rows: 5),
+              ),
+              PayrollOperationsFailure(:final message) => KeyedSubtree(
+                key: const ValueKey('payroll_ops_failure'),
+                child: _LoadFailure(message),
+              ),
+              PayrollOperationsReady(:final data, :final busy) => KeyedSubtree(
+                key: ValueKey('payroll_ops_ready_${workspace.name}'),
+                child: Stack(
+                  children: [
+                    switch (workspace) {
+                      PayrollWorkspace.compensation => _CompensationView(
+                        user: user,
+                        data: data,
+                      ),
+                      PayrollWorkspace.inputs => _InputsView(data: data),
+                      PayrollWorkspace.runs => _RunsView(
+                        user: user,
+                        data: data,
+                      ),
+                      PayrollWorkspace.payslips => _PayslipsView(data: data),
+                      PayrollWorkspace.payments => _PaymentsView(
+                        user: user,
+                        data: data,
+                      ),
+                      PayrollWorkspace.reports => _ReportsView(data: data),
+                    },
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        ignoring: !busy,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: busy
+                              ? const ColoredBox(
+                                  key: ValueKey('payroll_ops_busy'),
+                                  color: Color(0x22000000),
+                                  child: Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                )
+                              : const SizedBox.shrink(
+                                  key: ValueKey('payroll_ops_idle'),
+                                ),
+                        ),
+                      ),
                     ),
-                  ),
-              ],
-            ),
-          },
+                  ],
+                ),
+              ),
+            },
+          ),
         ),
       ),
     );
@@ -545,7 +573,10 @@ class _RunCard extends StatelessWidget {
       CrmPermissions.payrollRunLock,
     );
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
         leading: const Icon(Icons.payments_outlined),
         title: Text(run.periodLabel),
         subtitle: Text(

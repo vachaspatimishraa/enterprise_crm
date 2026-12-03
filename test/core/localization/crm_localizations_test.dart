@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:enterprise_crm/core/localization/crm_localizations.dart';
 import 'package:enterprise_crm/core/localization/locale_controller.dart';
 import 'package:enterprise_crm/core/security/secure_storage_service.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('CrmLocalizations Tests', () {

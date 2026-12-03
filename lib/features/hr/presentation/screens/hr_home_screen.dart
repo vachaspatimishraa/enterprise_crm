@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/logging/crm_logger.dart';
@@ -25,7 +25,7 @@ import 'hr_documents_dashboard_screen.dart';
 ///
 /// Implements the enterprise interaction model:
 /// HR / Payroll → Main Feature Grid → Feature-Specific Grid / Overview → Detailed View
-class HrHomeScreen extends StatelessWidget {
+class HrHomeScreen extends StatefulWidget {
   final AppConfig appConfig;
   final CurrentUser user;
   final EmployeeRepository repository;
@@ -44,7 +44,21 @@ class HrHomeScreen extends StatelessWidget {
   });
 
   @override
+  State<HrHomeScreen> createState() => _HrHomeScreenState();
+}
+
+class _HrHomeScreenState extends State<HrHomeScreen> {
+  int _refreshToken = 0;
+
+  void _refreshSummary() {
+    if (mounted) {
+      setState(() => _refreshToken++);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final user = widget.user;
     // Route guard: Access restricted if not authorized for HR module or records
     if (!HrAccessPolicy.canAccessModule(user)) {
       return const AccessRestrictedScreen();
@@ -56,7 +70,18 @@ class HrHomeScreen extends StatelessWidget {
 
     return Scaffold(
       key: const Key('hr_home_scaffold'),
-      appBar: AppBar(title: const Text('Human Resources')),
+      appBar: AppBar(
+        title: const Text('Human Resources'),
+        actions: [
+          if (HrAccessPolicy.canViewHrRecords(user))
+            IconButton(
+              key: const Key('hr_home_refresh_button'),
+              tooltip: 'Refresh workforce summary',
+              onPressed: _refreshSummary,
+              icon: const Icon(Icons.refresh),
+            ),
+        ],
+      ),
       body: SingleChildScrollView(
         key: const Key('hr_home_scroll_view'),
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
@@ -92,7 +117,10 @@ class HrHomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 if (HrAccessPolicy.canViewHrRecords(user)) ...[
-                  _HrWorkforceSummaryStrip(repository: repository),
+                  _HrWorkforceSummaryStrip(
+                    repository: widget.repository,
+                    refreshToken: _refreshToken,
+                  ),
                   const SizedBox(height: 16),
                 ],
                 _buildMainGrid(context),
@@ -107,6 +135,8 @@ class HrHomeScreen extends StatelessWidget {
   }
 
   Widget _buildMainGrid(BuildContext context) {
+    final user = widget.user;
+    final appConfig = widget.appConfig;
     final canViewPayroll =
         appConfig.isPayrollEnabled(PayrollFeature.foundations) &&
         PayrollAccessPolicy.canEnter(user);
@@ -124,17 +154,19 @@ class HrHomeScreen extends StatelessWidget {
             icon: Icons.people_outline,
             metric: 'Directory & Profiles',
             onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => EmployeeDirectoryScreen(
-                    user: user,
-                    repository: repository,
-                    documentRepository: documentRepository,
-                    attendanceRepository: attendanceRepository,
-                    kpiRepository: kpiRepository,
-                  ),
-                ),
-              );
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (_) => EmployeeDirectoryScreen(
+                        user: user,
+                        repository: widget.repository,
+                        documentRepository: widget.documentRepository,
+                        attendanceRepository: widget.attendanceRepository,
+                        kpiRepository: widget.kpiRepository,
+                      ),
+                    ),
+                  )
+                  .then((_) => _refreshSummary());
             },
           ),
         if (HrAccessPolicy.canViewHrRecords(user))
@@ -145,15 +177,17 @@ class HrHomeScreen extends StatelessWidget {
             icon: Icons.calendar_month_outlined,
             metric: 'Logs & Calendar',
             onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AttendanceHomeScreen(
-                    user: user,
-                    repository: attendanceRepository,
-                    employeeRepository: repository,
-                  ),
-                ),
-              );
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (_) => AttendanceHomeScreen(
+                        user: user,
+                        repository: widget.attendanceRepository,
+                        employeeRepository: widget.repository,
+                      ),
+                    ),
+                  )
+                  .then((_) => _refreshSummary());
             },
           ),
         if (HrAccessPolicy.canViewHrRecords(user) ||
@@ -165,15 +199,17 @@ class HrHomeScreen extends StatelessWidget {
             icon: Icons.assessment_outlined,
             metric: 'Goals & Appraisals',
             onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => EmployeeKpiListScreen(
-                    user: user,
-                    kpiRepository: kpiRepository,
-                    employeeRepository: repository,
-                  ),
-                ),
-              );
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (_) => EmployeeKpiListScreen(
+                        user: user,
+                        kpiRepository: widget.kpiRepository,
+                        employeeRepository: widget.repository,
+                      ),
+                    ),
+                  )
+                  .then((_) => _refreshSummary());
             },
           ),
         if (HrAccessPolicy.canViewDocuments(user))
@@ -184,15 +220,17 @@ class HrHomeScreen extends StatelessWidget {
             icon: Icons.folder_shared_outlined,
             metric: 'Files & Compliance',
             onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => HrDocumentsDashboardScreen(
-                    user: user,
-                    employeeRepository: repository,
-                    documentRepository: documentRepository,
-                  ),
-                ),
-              );
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (_) => HrDocumentsDashboardScreen(
+                        user: user,
+                        employeeRepository: widget.repository,
+                        documentRepository: widget.documentRepository,
+                      ),
+                    ),
+                  )
+                  .then((_) => _refreshSummary());
             },
           ),
         if (canViewPayroll)
@@ -210,6 +248,7 @@ class HrHomeScreen extends StatelessWidget {
   }
 
   Widget _buildQuickOverview(BuildContext context) {
+    final user = widget.user;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -295,12 +334,16 @@ class HrHomeScreen extends StatelessWidget {
   }
 
   void _showPayrollOverview(BuildContext context) {
+    final user = widget.user;
+    final appConfig = widget.appConfig;
     if (appConfig.isPayrollEnabled(PayrollFeature.foundations)) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => PayrollHomeScreen(user: user, config: appConfig),
-        ),
-      );
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder: (_) => PayrollHomeScreen(user: user, config: appConfig),
+            ),
+          )
+          .then((_) => _refreshSummary());
       return;
     }
     final theme = Theme.of(context);
@@ -498,8 +541,12 @@ class HrHomeScreen extends StatelessWidget {
 
 class _HrWorkforceSummaryStrip extends StatefulWidget {
   final EmployeeRepository repository;
+  final int refreshToken;
 
-  const _HrWorkforceSummaryStrip({required this.repository});
+  const _HrWorkforceSummaryStrip({
+    required this.repository,
+    required this.refreshToken,
+  });
 
   @override
   State<_HrWorkforceSummaryStrip> createState() =>
@@ -513,6 +560,15 @@ class _HrWorkforceSummaryStripState extends State<_HrWorkforceSummaryStrip> {
   void initState() {
     super.initState();
     _employeesFuture = _safeLoad();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HrWorkforceSummaryStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshToken != oldWidget.refreshToken ||
+        widget.repository != oldWidget.repository) {
+      _employeesFuture = _safeLoad();
+    }
   }
 
   Future<List<Employee>> _safeLoad() async {

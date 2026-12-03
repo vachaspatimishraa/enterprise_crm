@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/presentation/screens/access_restricted_screen.dart';
+import '../../../payroll/operations/domain/payroll_operations.dart';
+import '../../../payroll/operations/domain/payroll_operations_repository.dart';
+import '../../../payroll/shared/domain/payroll_access_policy.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/employment_status.dart';
 import '../../domain/policies/hr_access_policy.dart';
@@ -520,7 +523,7 @@ class _EmployeeDetailsViewState extends State<_EmployeeDetailsView> {
                             Icons.arrow_forward_ios,
                             size: 14,
                           ),
-                          onTap: () => _showPayrollOverview(context),
+                          onTap: () => _showPayrollOverview(context, employee),
                         ),
                       ),
                   ];
@@ -602,7 +605,7 @@ class _EmployeeDetailsViewState extends State<_EmployeeDetailsView> {
                     key: const Key('employee_details_payroll_view_button'),
                     icon: const Icon(Icons.open_in_new, size: 16),
                     label: const Text('View Policy'),
-                    onPressed: () => _showPayrollOverview(context),
+                    onPressed: () => _showPayrollOverview(context, employee),
                   ),
                   children: [
                     _buildDetailRow('Disbursement', 'Monthly Payroll Cycle'),
@@ -643,9 +646,19 @@ class _EmployeeDetailsViewState extends State<_EmployeeDetailsView> {
     return HrInfoRow(label: label, value: value);
   }
 
-  void _showPayrollOverview(BuildContext context) {
+  void _showPayrollOverview(BuildContext context, Employee employee) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    PayrollOperationsRepository? payrollRepo;
+    try {
+      payrollRepo = context.read<PayrollOperationsRepository?>();
+    } catch (_) {
+      payrollRepo = null;
+    }
+    final payrollFuture = payrollRepo?.load();
+    final payrollKey = (employee.employeeCode?.trim().isNotEmpty == true)
+        ? employee.employeeCode!.trim()
+        : employee.id;
 
     showModalBottomSheet(
       context: context,
@@ -655,7 +668,7 @@ class _EmployeeDetailsViewState extends State<_EmployeeDetailsView> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (modalContext) {
-        return Padding(
+        return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -740,6 +753,42 @@ class _EmployeeDetailsViewState extends State<_EmployeeDetailsView> {
                       label: 'Compliance & Tax Filing',
                       value: 'Standard Deductions',
                     ),
+                    if (payrollFuture != null)
+                      FutureBuilder<PayrollOperationsSnapshot>(
+                        future: payrollFuture,
+                        builder: (_, snap) {
+                          final snapshot = snap.data;
+                          if (snapshot == null) return const SizedBox.shrink();
+                          final comp = snapshot.employees
+                              .cast<EmployeeCompensation?>()
+                              .firstWhere(
+                                (c) => c?.employeeId == payrollKey,
+                                orElse: () => null,
+                              );
+                          if (comp == null) return const SizedBox.shrink();
+                          return Column(
+                            children: [
+                              const Divider(height: 20),
+                              HrInfoRow(
+                                label: 'Basic Salary',
+                                value: comp.basicSalary.format(),
+                              ),
+                              HrInfoRow(
+                                label: 'Fixed Allowance',
+                                value: comp.fixedAllowance.format(),
+                              ),
+                              HrInfoRow(
+                                label: 'Fixed Deduction',
+                                value: comp.fixedDeduction.format(),
+                              ),
+                              HrInfoRow(
+                                label: 'Payroll Status',
+                                value: comp.onHold ? 'On hold' : 'Active',
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                   ],
                 ),
               ),
@@ -752,12 +801,26 @@ class _EmployeeDetailsViewState extends State<_EmployeeDetailsView> {
                 ),
               ),
               const SizedBox(height: 20),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(modalContext).pop(),
-                  child: const Text('Close'),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (PayrollAccessPolicy.canEnter(widget.user) &&
+                      payrollRepo != null) ...[
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.of(modalContext).pop();
+                        Navigator.of(context).pushNamed('/payroll/compensation');
+                      },
+                      icon: const Icon(Icons.open_in_new, size: 16),
+                      label: const Text('Open Payroll'),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  ElevatedButton(
+                    onPressed: () => Navigator.of(modalContext).pop(),
+                    child: const Text('Close'),
+                  ),
+                ],
               ),
             ],
           ),

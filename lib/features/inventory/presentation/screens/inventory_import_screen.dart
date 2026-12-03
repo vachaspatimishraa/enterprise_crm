@@ -1,6 +1,4 @@
-﻿// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/domain/entities/current_user.dart';
@@ -313,24 +311,25 @@ class _SheetSelectView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Card(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: state.file.sheets.length,
-                  separatorBuilder: (context, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final sheet = state.file.sheets[i];
-                    final isMasterCandidate =
-                        sheet.name.trim().toLowerCase() == 'inventory_data';
+                child: RadioGroup<int>(
+                  groupValue: state.selectedSheetIndex,
+                  onChanged: (val) {
+                    if (val != null) cubit.selectSheet(val);
+                  },
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: state.file.sheets.length,
+                    separatorBuilder: (context, _) => const Divider(height: 1),
+                    itemBuilder: (context, i) {
+                      final sheet = state.file.sheets[i];
+                      final isMasterCandidate =
+                          sheet.name.trim().toLowerCase() == 'inventory_data';
 
-                    return RadioListTile<int>(
-                      key: Key('inventory_import_sheet_$i'),
-                      value: i,
-                      groupValue: state.selectedSheetIndex,
-                      onChanged: (val) {
-                        if (val != null) cubit.selectSheet(val);
-                      },
-                      title: Row(
+                      return RadioListTile<int>(
+                        key: Key('inventory_import_sheet_$i'),
+                        value: i,
+                        title: Row(
                         children: [
                           Expanded(
                             child: Text(
@@ -362,6 +361,7 @@ class _SheetSelectView extends StatelessWidget {
                       subtitle: Text('${sheet.rows.length} rows detected'),
                     );
                   },
+                ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -419,43 +419,45 @@ class _HeaderSelectView extends StatelessWidget {
           const SizedBox(height: 16),
           Card(
             clipBehavior: Clip.antiAlias,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                showCheckboxColumn: false,
-                columns: [
-                  const DataColumn(label: Text('Row')),
-                  for (
-                    var c = 0;
-                    c < (previewRows.isNotEmpty ? previewRows[0].length : 0);
-                    c++
-                  )
-                    DataColumn(label: Text('Col ${c + 1}')),
-                ],
-                rows: List<DataRow>.generate(previewRows.length, (rowIdx) {
-                  final isSelected = state.selectedHeaderRowIndex == rowIdx;
-                  return DataRow(
-                    selected: isSelected,
-                    onSelectChanged: (_) => cubit.selectHeaderRowIndex(rowIdx),
-                    cells: [
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Radio<int>(
-                              key: Key('inventory_import_header_row_$rowIdx'),
-                              value: rowIdx,
-                              groupValue: state.selectedHeaderRowIndex,
-                              onChanged: (val) {
-                                if (val != null) {
-                                  cubit.selectHeaderRowIndex(val);
-                                }
-                              },
-                            ),
-                            Text('Row ${rowIdx + 1}'),
-                          ],
+            child: RadioGroup<int>(
+              groupValue: state.selectedHeaderRowIndex,
+              onChanged: (val) {
+                if (val != null) {
+                  cubit.selectHeaderRowIndex(val);
+                }
+              },
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  showCheckboxColumn: false,
+                  columns: [
+                    const DataColumn(label: Text('Row')),
+                    for (
+                      var c = 0;
+                      c < (previewRows.isNotEmpty ? previewRows[0].length : 0);
+                      c++
+                    )
+                      DataColumn(label: Text('Col ${c + 1}')),
+                  ],
+                  rows: List<DataRow>.generate(previewRows.length, (rowIdx) {
+                    final isSelected = state.selectedHeaderRowIndex == rowIdx;
+                    return DataRow(
+                      selected: isSelected,
+                      onSelectChanged: (_) =>
+                          cubit.selectHeaderRowIndex(rowIdx),
+                      cells: [
+                        DataCell(
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Radio<int>(
+                                key: Key('inventory_import_header_row_$rowIdx'),
+                                value: rowIdx,
+                              ),
+                              Text('Row ${rowIdx + 1}'),
+                            ],
+                          ),
                         ),
-                      ),
                       for (final cell in previewRows[rowIdx])
                         DataCell(
                           ConstrainedBox(
@@ -474,6 +476,7 @@ class _HeaderSelectView extends StatelessWidget {
                     ],
                   );
                 }),
+              ),
               ),
             ),
           ),
@@ -632,7 +635,7 @@ class _MappingView extends StatelessWidget {
                             const SizedBox(height: 12),
                             DropdownButtonFormField<InventoryImportMode>(
                               isExpanded: true,
-                              value: state.mapping.importMode,
+                              initialValue: state.mapping.importMode,
                               decoration: const InputDecoration(
                                 labelText: 'Import Mode',
                                 border: OutlineInputBorder(),
@@ -655,7 +658,7 @@ class _MappingView extends StatelessWidget {
                               const SizedBox(height: 16),
                               DropdownButtonFormField<BlankValuePolicy>(
                                 isExpanded: true,
-                                value: state.mapping.blankValuePolicy,
+                                initialValue: state.mapping.blankValuePolicy,
                                 decoration: const InputDecoration(
                                   labelText:
                                       'Blank Values Policy for Existing Items',
@@ -907,7 +910,7 @@ class _MappingView extends StatelessWidget {
 
     return DropdownButtonFormField<String>(
       isExpanded: true,
-      value: items.any((it) => it.value == currentValue)
+      initialValue: items.any((it) => it.value == currentValue)
           ? currentValue
           : 'unmapped',
       decoration: const InputDecoration(
@@ -970,7 +973,7 @@ class _MappingView extends StatelessWidget {
           child: DropdownButtonFormField<int?>(
             key: dropdownKey,
             isExpanded: true,
-            value: currentColumn,
+            initialValue: currentColumn,
             decoration: const InputDecoration(
               border: OutlineInputBorder(),
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),

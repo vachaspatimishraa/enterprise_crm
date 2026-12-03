@@ -8,7 +8,7 @@ import 'package:enterprise_crm/features/hr/domain/entities/employee.dart';
 import 'package:enterprise_crm/features/hr/presentation/screens/attendance_details_dialog.dart';
 import 'package:enterprise_crm/features/hr/presentation/screens/employee_attendance_history_screen.dart';
 import 'package:enterprise_crm/features/hr/presentation/widgets/attendance_status_badge.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

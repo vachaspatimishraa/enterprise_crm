@@ -1,6 +1,5 @@
-// ignore_for_file: deprecated_member_use
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../auth/domain/entities/current_user.dart';
 import '../../domain/entities/purchase_filter_query.dart';
@@ -215,33 +214,47 @@ class _PurchaseExportDialogState extends State<PurchaseExportDialog> {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            RadioListTile<PurchaseExportFormat>(
-              key: const Key('purchase_export_format_pdf'),
-              dense: true,
-              value: PurchaseExportFormat.pdf,
+            RadioGroup<PurchaseExportFormat>(
               groupValue: _format,
-              title: const Text('PDF Document (.pdf)'),
-              subtitle: Text(canPdf
-                  ? 'Formatted multi-page register report'
-                  : 'Permission required (purchase.export.pdf)'),
-              secondary: const Icon(Icons.picture_as_pdf_outlined),
-              onChanged: (_isExporting || !canPdf)
-                  ? null
-                  : (v) => setState(() => _format = v!),
-            ),
-            RadioListTile<PurchaseExportFormat>(
-              key: const Key('purchase_export_format_csv'),
-              dense: true,
-              value: PurchaseExportFormat.csv,
-              groupValue: _format,
-              title: const Text('CSV Document (.csv)'),
-              subtitle: Text(canCsv
-                  ? 'Plain text comma-separated values'
-                  : 'Permission required (purchase.export.csv)'),
-              secondary: const Icon(Icons.text_snippet_outlined),
-              onChanged: (_isExporting || !canCsv)
-                  ? null
-                  : (v) => setState(() => _format = v!),
+              onChanged: (v) {
+                if (_isExporting || v == null) return;
+                final allowed = switch (v) {
+                  PurchaseExportFormat.pdf => canPdf,
+                  PurchaseExportFormat.csv => canCsv,
+                };
+                if (allowed) setState(() => _format = v);
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RadioListTile<PurchaseExportFormat>(
+                    key: const Key('purchase_export_format_pdf'),
+                    dense: true,
+                    value: PurchaseExportFormat.pdf,
+                    enabled: !_isExporting && canPdf,
+                    title: const Text('PDF Document (.pdf)'),
+                    subtitle: Text(
+                      canPdf
+                          ? 'Formatted multi-page register report'
+                          : 'Permission required (purchase.export.pdf)',
+                    ),
+                    secondary: const Icon(Icons.picture_as_pdf_outlined),
+                  ),
+                  RadioListTile<PurchaseExportFormat>(
+                    key: const Key('purchase_export_format_csv'),
+                    dense: true,
+                    value: PurchaseExportFormat.csv,
+                    enabled: !_isExporting && canCsv,
+                    title: const Text('CSV Document (.csv)'),
+                    subtitle: Text(
+                      canCsv
+                          ? 'Plain text comma-separated values'
+                          : 'Permission required (purchase.export.csv)',
+                    ),
+                    secondary: const Icon(Icons.text_snippet_outlined),
+                  ),
+                ],
+              ),
             ),
             const Divider(height: 24),
             Text(
@@ -250,28 +263,34 @@ class _PurchaseExportDialogState extends State<PurchaseExportDialog> {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            RadioListTile<PurchaseExportScope>(
-              key: const Key('purchase_export_scope_all'),
-              dense: true,
-              value: PurchaseExportScope.all,
+            RadioGroup<PurchaseExportScope>(
               groupValue: _scope,
-              title: const Text('All Purchase Orders'),
-              subtitle: const Text('Export entire purchase registry'),
-              onChanged: _isExporting
-                  ? null
-                  : (v) => setState(() => _scope = v!),
-            ),
-            RadioListTile<PurchaseExportScope>(
-              key: const Key('purchase_export_scope_filtered'),
-              dense: true,
-              value: PurchaseExportScope.filtered,
-              groupValue: _scope,
-              title: const Text('Current Filtered Results'),
-              subtitle:
-                  const Text('Only orders matching current status/search'),
-              onChanged: _isExporting
-                  ? null
-                  : (v) => setState(() => _scope = v!),
+              onChanged: (v) {
+                if (!_isExporting && v != null) setState(() => _scope = v);
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RadioListTile<PurchaseExportScope>(
+                    key: const Key('purchase_export_scope_all'),
+                    dense: true,
+                    value: PurchaseExportScope.all,
+                    enabled: !_isExporting,
+                    title: const Text('All Purchase Orders'),
+                    subtitle: const Text('Export entire purchase registry'),
+                  ),
+                  RadioListTile<PurchaseExportScope>(
+                    key: const Key('purchase_export_scope_filtered'),
+                    dense: true,
+                    value: PurchaseExportScope.filtered,
+                    enabled: !_isExporting,
+                    title: const Text('Current Filtered Results'),
+                    subtitle: const Text(
+                      'Only orders matching current status/search',
+                    ),
+                  ),
+                ],
+              ),
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 12),

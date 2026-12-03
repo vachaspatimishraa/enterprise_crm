@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/domain/entities/current_user.dart';
@@ -158,6 +158,13 @@ class _EmployeeKpiListViewState extends State<_EmployeeKpiListView> {
     context.read<EmployeeKpiListCubit>().setSearchQuery('');
   }
 
+  Future<void> _refreshAll() async {
+    await Future.wait([
+      _loadEmployees(),
+      context.read<EmployeeKpiListCubit>().reload(),
+    ]);
+  }
+
   Future<void> _navigateToDetails(String kpiId) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -170,7 +177,7 @@ class _EmployeeKpiListViewState extends State<_EmployeeKpiListView> {
       ),
     );
     if (mounted) {
-      context.read<EmployeeKpiListCubit>().reload();
+      await _refreshAll();
     }
   }
 
@@ -185,7 +192,7 @@ class _EmployeeKpiListViewState extends State<_EmployeeKpiListView> {
       ),
     );
     if (result == true && mounted) {
-      context.read<EmployeeKpiListCubit>().reload();
+      await _refreshAll();
     }
   }
 
@@ -211,7 +218,7 @@ class _EmployeeKpiListViewState extends State<_EmployeeKpiListView> {
             key: const Key('kpi_refresh_button'),
             tooltip: 'Refresh',
             icon: const Icon(Icons.refresh),
-            onPressed: () => context.read<EmployeeKpiListCubit>().reload(),
+            onPressed: _refreshAll,
           ),
         ],
       ),

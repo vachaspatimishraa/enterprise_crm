@@ -3,7 +3,7 @@ import 'package:enterprise_crm/features/notifications/data/repositories/mock_not
 import 'package:enterprise_crm/features/notifications/presentation/cubit/notification_cubit.dart';
 import 'package:enterprise_crm/features/notifications/presentation/widgets/notification_bell_button.dart';
 import 'package:enterprise_crm/features/notifications/presentation/widgets/notification_dropdown_popover.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/mock_auth_test_fixtures.dart';

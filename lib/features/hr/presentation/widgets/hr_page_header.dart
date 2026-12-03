@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Standardized responsive page header for HR & Payroll modules and overview pages.
 class HrPageHeader extends StatelessWidget {

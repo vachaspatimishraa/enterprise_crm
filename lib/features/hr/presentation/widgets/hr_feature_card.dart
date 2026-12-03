@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Interactive feature card used in the HR & Payroll grid navigation.
 ///

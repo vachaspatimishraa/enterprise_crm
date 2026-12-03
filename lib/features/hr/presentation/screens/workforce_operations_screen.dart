@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../auth/domain/entities/current_user.dart';
 import '../../domain/policies/hr_access_policy.dart';

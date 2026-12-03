@@ -1,7 +1,7 @@
 import 'package:enterprise_crm/features/dispatch/data/repositories/mock_dispatch_repository.dart';
 import 'package:enterprise_crm/features/dispatch/presentation/screens/create_dispatch_screen.dart';
 import 'package:enterprise_crm/features/dispatch/presentation/screens/dispatch_workspace_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/mock_auth_test_fixtures.dart';

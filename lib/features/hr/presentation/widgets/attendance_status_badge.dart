@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable badge widget for displaying attendance status.
 class AttendanceStatusBadge extends StatelessWidget {

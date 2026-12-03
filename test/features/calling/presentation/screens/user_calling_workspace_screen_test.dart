@@ -11,7 +11,7 @@ import 'package:enterprise_crm/features/calling/presentation/screens/user_callin
 import 'package:enterprise_crm/features/dashboard/presentation/screens/user_lead_details_screen.dart';
 import 'package:enterprise_crm/features/dashboard/presentation/screens/user_lead_workspace_screen.dart';
 import 'package:enterprise_crm/features/leads/data/repositories/mock_lead_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

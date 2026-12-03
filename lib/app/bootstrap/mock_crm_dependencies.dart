@@ -86,7 +86,9 @@ CrmDependencies createMockCrmDependencies({
   final dispatchRepository = MockDispatchRepository();
   final purchaseRepository = MockPurchaseRepository();
   final vendorRepository = MockVendorRepository();
-  final hrPayrollDependencies = createMockHrPayrollDependencies();
+  final hrPayrollDependencies = createMockHrPayrollDependencies(
+    accountStore: accountStore,
+  );
 
   final notificationRepository = MockNotificationRepository();
   final notificationDispatcher = DefaultNotificationDispatcher(

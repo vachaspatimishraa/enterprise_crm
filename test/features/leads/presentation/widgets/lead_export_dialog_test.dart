@@ -13,7 +13,7 @@ import 'package:enterprise_crm/features/leads/domain/entities/lead_summary.dart'
 import 'package:enterprise_crm/features/leads/domain/repositories/lead_repository.dart';
 import 'package:enterprise_crm/features/leads/presentation/bloc/lead_export_cubit.dart';
 import 'package:enterprise_crm/features/leads/presentation/widgets/lead_export_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeRepository implements LeadRepository {

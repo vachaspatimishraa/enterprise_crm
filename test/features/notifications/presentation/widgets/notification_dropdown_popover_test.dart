@@ -7,7 +7,7 @@ import 'package:enterprise_crm/features/notifications/domain/entities/notificati
 import 'package:enterprise_crm/features/notifications/presentation/cubit/notification_cubit.dart';
 import 'package:enterprise_crm/features/notifications/presentation/screens/notification_center_screen.dart';
 import 'package:enterprise_crm/features/notifications/presentation/widgets/notification_dropdown_popover.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/mock_auth_test_fixtures.dart';

@@ -7,7 +7,7 @@ import 'package:enterprise_crm/features/hr/domain/entities/employee.dart';
 import 'package:enterprise_crm/features/hr/domain/entities/employee_document.dart';
 import 'package:enterprise_crm/features/hr/domain/entities/employment_status.dart';
 import 'package:enterprise_crm/features/hr/presentation/screens/employee_document_details_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

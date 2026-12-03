@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/approval_step.dart';
 import '../../domain/entities/approval_step_status.dart';
 

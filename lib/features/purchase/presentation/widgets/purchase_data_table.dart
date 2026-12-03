@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/purchase_order_record.dart';
 import 'purchase_status_badge.dart';
 

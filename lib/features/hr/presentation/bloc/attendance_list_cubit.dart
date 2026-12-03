@@ -38,10 +38,13 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
 
       final filtered = _applyFilters(
         records,
-        state.searchQuery,
-        state.selectedStatus,
-        state.selectedDate,
-        state.selectedEmployeeId,
+        query: state.searchQuery,
+        status: state.selectedStatus,
+        date: state.selectedDate,
+        startDate: state.startDate,
+        endDate: state.endDate,
+        employeeId: state.selectedEmployeeId,
+        sortOrder: state.sortOrder,
       );
 
       emit(
@@ -76,10 +79,13 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
   void setSearchQuery(String query) {
     final filtered = _applyFilters(
       state.records,
-      query,
-      state.selectedStatus,
-      state.selectedDate,
-      state.selectedEmployeeId,
+      query: query,
+      status: state.selectedStatus,
+      date: state.selectedDate,
+      startDate: state.startDate,
+      endDate: state.endDate,
+      employeeId: state.selectedEmployeeId,
+      sortOrder: state.sortOrder,
     );
     emit(state.copyWith(searchQuery: query, filteredRecords: filtered));
   }
@@ -88,30 +94,88 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
   void setStatusFilter(String? status) {
     final filtered = _applyFilters(
       state.records,
-      state.searchQuery,
-      status,
-      state.selectedDate,
-      state.selectedEmployeeId,
+      query: state.searchQuery,
+      status: status,
+      date: state.selectedDate,
+      startDate: state.startDate,
+      endDate: state.endDate,
+      employeeId: state.selectedEmployeeId,
+      sortOrder: state.sortOrder,
     );
     emit(
       state.copyWith(selectedStatus: () => status, filteredRecords: filtered),
     );
   }
 
-  /// Sets the selected calendar/filter date.
+  /// Sets the selected calendar/filter date and clears any active range filter.
   void setSelectedDate(DateTime? date) {
-    final normalized = date != null
-        ? DateTime.utc(date.year, date.month, date.day)
+    final normalized = date != null ? _normalizeUtcDate(date) : null;
+    final filtered = _applyFilters(
+      state.records,
+      query: state.searchQuery,
+      status: state.selectedStatus,
+      date: normalized,
+      startDate: null,
+      endDate: null,
+      employeeId: state.selectedEmployeeId,
+      sortOrder: state.sortOrder,
+    );
+    emit(
+      state.copyWith(
+        selectedDate: () => normalized,
+        startDate: () => null,
+        endDate: () => null,
+        filteredRecords: filtered,
+      ),
+    );
+  }
+
+  /// Sets an inclusive date range filter and clears any single selected date.
+  void setDateRange(DateTime? start, DateTime? end) {
+    final normalizedStart = start != null ? _normalizeUtcDate(start) : null;
+    final normalizedEnd = end != null ? _normalizeUtcDate(end) : null;
+    final filtered = _applyFilters(
+      state.records,
+      query: state.searchQuery,
+      status: state.selectedStatus,
+      date: null,
+      startDate: normalizedStart,
+      endDate: normalizedEnd,
+      employeeId: state.selectedEmployeeId,
+      sortOrder: state.sortOrder,
+    );
+    emit(
+      state.copyWith(
+        selectedDate: () => null,
+        startDate: () => normalizedStart,
+        endDate: () => normalizedEnd,
+        filteredRecords: filtered,
+      ),
+    );
+  }
+
+  /// Clears single-date and date-range filters while keeping search/status filters.
+  void clearDateFilters() {
+    final fallbackDate = initialDate != null
+        ? _normalizeUtcDate(initialDate!)
         : null;
     final filtered = _applyFilters(
       state.records,
-      state.searchQuery,
-      state.selectedStatus,
-      normalized,
-      state.selectedEmployeeId,
+      query: state.searchQuery,
+      status: state.selectedStatus,
+      date: fallbackDate,
+      startDate: null,
+      endDate: null,
+      employeeId: state.selectedEmployeeId,
+      sortOrder: state.sortOrder,
     );
     emit(
-      state.copyWith(selectedDate: () => normalized, filteredRecords: filtered),
+      state.copyWith(
+        selectedDate: () => fallbackDate,
+        startDate: () => null,
+        endDate: () => null,
+        filteredRecords: filtered,
+      ),
     );
   }
 
@@ -119,10 +183,13 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
   void setSelectedEmployeeId(String? employeeId) {
     final filtered = _applyFilters(
       state.records,
-      state.searchQuery,
-      state.selectedStatus,
-      state.selectedDate,
-      employeeId,
+      query: state.searchQuery,
+      status: state.selectedStatus,
+      date: state.selectedDate,
+      startDate: state.startDate,
+      endDate: state.endDate,
+      employeeId: employeeId,
+      sortOrder: state.sortOrder,
     );
     emit(
       state.copyWith(
@@ -137,20 +204,48 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
     emit(state.copyWith(viewMode: mode));
   }
 
+  /// Updates the chronological sort order of filtered attendance records.
+  void setSortOrder(AttendanceSortOrder sortOrder) {
+    final filtered = _applyFilters(
+      state.records,
+      query: state.searchQuery,
+      status: state.selectedStatus,
+      date: state.selectedDate,
+      startDate: state.startDate,
+      endDate: state.endDate,
+      employeeId: state.selectedEmployeeId,
+      sortOrder: sortOrder,
+    );
+    emit(state.copyWith(sortOrder: sortOrder, filteredRecords: filtered));
+  }
+
+  /// Toggles between newest-first and oldest-first sort order.
+  void toggleSortOrder() {
+    final next = state.sortOrder == AttendanceSortOrder.newestFirst
+        ? AttendanceSortOrder.oldestFirst
+        : AttendanceSortOrder.newestFirst;
+    setSortOrder(next);
+  }
+
   /// Clears active search and filter constraints.
   void resetFilters() {
     final filtered = _applyFilters(
       state.records,
-      '',
-      null,
-      initialDate,
-      initialEmployeeId,
+      query: '',
+      status: null,
+      date: initialDate,
+      startDate: null,
+      endDate: null,
+      employeeId: initialEmployeeId,
+      sortOrder: state.sortOrder,
     );
     emit(
       state.copyWith(
         searchQuery: '',
         selectedStatus: () => null,
         selectedDate: () => initialDate,
+        startDate: () => null,
+        endDate: () => null,
         selectedEmployeeId: () => initialEmployeeId,
         filteredRecords: filtered,
       ),
@@ -162,14 +257,20 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
     await loadAttendance();
   }
 
+  DateTime _normalizeUtcDate(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day);
+
   List<AttendanceRecord> _applyFilters(
-    List<AttendanceRecord> all,
-    String query,
-    String? status,
-    DateTime? date,
-    String? employeeId,
-  ) {
-    return all.where((r) {
+    List<AttendanceRecord> all, {
+    required String query,
+    required String? status,
+    required DateTime? date,
+    required DateTime? startDate,
+    required DateTime? endDate,
+    required String? employeeId,
+    required AttendanceSortOrder sortOrder,
+  }) {
+    final filtered = all.where((r) {
       if (employeeId != null && employeeId.trim().isNotEmpty) {
         if (r.employeeId != employeeId.trim()) return false;
       }
@@ -183,6 +284,13 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
 
       if (date != null) {
         if (!r.isSameDay(date)) return false;
+      } else {
+        if (startDate != null && r.date.isBefore(startDate)) {
+          return false;
+        }
+        if (endDate != null && r.date.isAfter(endDate)) {
+          return false;
+        }
       }
 
       if (query.trim().isNotEmpty) {
@@ -202,5 +310,15 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
 
       return true;
     }).toList();
+
+    filtered.sort((a, b) {
+      final dateCmp = sortOrder == AttendanceSortOrder.newestFirst
+          ? b.date.compareTo(a.date)
+          : a.date.compareTo(b.date);
+      if (dateCmp != 0) return dateCmp;
+      return a.employeeId.compareTo(b.employeeId);
+    });
+
+    return filtered;
   }
 }

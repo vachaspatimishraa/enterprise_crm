@@ -24,7 +24,7 @@ import 'package:enterprise_crm/features/inventory/presentation/screens/inventory
 import 'package:enterprise_crm/features/inventory/presentation/screens/inventory_item_details_screen.dart';
 import 'package:enterprise_crm/features/inventory/presentation/screens/inventory_workspace_screen.dart';
 import 'package:enterprise_crm/features/inventory/presentation/screens/set_opening_stock_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _SpyInventoryRepository implements InventoryRepository {

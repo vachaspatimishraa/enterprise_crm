@@ -19,7 +19,7 @@ import 'package:enterprise_crm/features/inventory/presentation/services/inventor
 import 'package:enterprise_crm/features/inventory/presentation/services/inventory_export_service.dart';
 import 'package:enterprise_crm/features/inventory/presentation/services/inventory_import_file_picker.dart';
 import 'package:enterprise_crm/features/inventory/presentation/services/inventory_import_parser.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeFilePicker implements InventoryImportFilePicker {

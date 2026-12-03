@@ -10,7 +10,7 @@ import 'package:enterprise_crm/features/inventory/domain/entities/stock_movement
 import 'package:enterprise_crm/features/inventory/domain/entities/stock_movement_type.dart';
 import 'package:enterprise_crm/features/inventory/presentation/screens/inventory_item_details_screen.dart';
 import 'package:enterprise_crm/features/inventory/presentation/screens/stock_movement_history_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FailingInventoryRepository extends MockInventoryRepository {

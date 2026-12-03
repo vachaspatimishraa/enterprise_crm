@@ -2,7 +2,7 @@ import 'package:enterprise_crm/core/theme/app_theme.dart';
 import 'package:enterprise_crm/core/theme/theme_mode_controller.dart';
 import 'package:enterprise_crm/core/widgets/crm_empty_state.dart';
 import 'package:enterprise_crm/core/widgets/crm_skeleton_loader.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

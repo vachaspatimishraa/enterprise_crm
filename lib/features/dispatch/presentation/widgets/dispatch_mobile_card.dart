@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/dispatch_record.dart';
 import 'dispatch_status_badge.dart';
 

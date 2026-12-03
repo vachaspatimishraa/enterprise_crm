@@ -124,5 +124,46 @@ void main() {
       expect(cubit.state.selectedDate, isNull);
       expect(cubit.state.filteredRecords.length, equals(12));
     });
+
+    test('setDateRange filters inclusive range and clearDateFilters preserves status', () async {
+      await cubit.loadAttendance();
+
+      cubit.setStatusFilter('Present');
+      cubit.setDateRange(DateTime.utc(2026, 9, 22), DateTime.utc(2026, 9, 24));
+      expect(cubit.state.hasDateRange, isTrue);
+      expect(
+        cubit.state.filteredRecords.every(
+          (r) =>
+              r.attendanceStatus == 'Present' &&
+              !r.date.isBefore(DateTime.utc(2026, 9, 22)) &&
+              !r.date.isAfter(DateTime.utc(2026, 9, 24)),
+        ),
+        isTrue,
+      );
+      expect(cubit.state.filteredRecords, hasLength(4));
+
+      cubit.clearDateFilters();
+      expect(cubit.state.hasDateRange, isFalse);
+      expect(cubit.state.selectedDate, isNull);
+      expect(cubit.state.selectedStatus, equals('Present'));
+      expect(cubit.state.filteredRecords, hasLength(8));
+    });
+
+    test('toggleSortOrder switches between newestFirst and oldestFirst', () async {
+      await cubit.loadAttendance();
+
+      expect(cubit.state.sortOrder, equals(AttendanceSortOrder.newestFirst));
+      expect(
+        cubit.state.filteredRecords.first.date,
+        equals(DateTime.utc(2026, 9, 25)),
+      );
+
+      cubit.toggleSortOrder();
+      expect(cubit.state.sortOrder, equals(AttendanceSortOrder.oldestFirst));
+      expect(
+        cubit.state.filteredRecords.first.date,
+        equals(DateTime.utc(2026, 9, 21)),
+      );
+    });
   });
 }

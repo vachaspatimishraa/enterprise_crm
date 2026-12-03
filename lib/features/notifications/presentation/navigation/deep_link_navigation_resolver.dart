@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../features/approvals/data/repositories/mock_approval_repository.dart';
 import '../../../../features/approvals/domain/repositories/approval_repository.dart';
 import '../../../../features/approvals/presentation/screens/approval_detail_screen.dart';

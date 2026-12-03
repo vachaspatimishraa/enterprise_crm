@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Layout shape presets for [CrmSkeletonLoader].
 enum CrmSkeletonVariant { list, table, grid }

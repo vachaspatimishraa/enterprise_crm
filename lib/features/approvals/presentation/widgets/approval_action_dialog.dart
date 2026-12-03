@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/approval_action_type.dart';
 
 /// Modal dialog for confirming approval actions (Approve, Reject, Request Revision, Cancel).

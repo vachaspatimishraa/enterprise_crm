@@ -2,7 +2,7 @@ import 'package:enterprise_crm/features/auth/data/repositories/mock_auth_reposit
 import 'package:enterprise_crm/features/auth/domain/entities/current_user.dart';
 import 'package:enterprise_crm/features/auth/domain/repositories/auth_repository.dart';
 import 'package:enterprise_crm/features/dashboard/presentation/widgets/crm_app_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/mock_auth_test_fixtures.dart';

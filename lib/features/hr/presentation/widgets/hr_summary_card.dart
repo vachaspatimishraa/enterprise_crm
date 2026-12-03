@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable metric / summary KPI tile used across Attendance, Performance, and Employee overviews.
 class HrSummaryCard extends StatelessWidget {

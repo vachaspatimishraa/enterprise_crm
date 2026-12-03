@@ -149,11 +149,58 @@ class PayrollOperationsCubit extends Cubit<PayrollOperationsState> {
     'Pay run submitted for review.',
   );
 
-  Future<void> approve(String runId, String actor) =>
-      _mutate(() => _repository.approveRun(runId, actor), 'Pay run approved.');
+  Future<void> approve(String runId, String actor) => _mutate(
+    () async {
+      final res = await _repository.approveRun(runId, actor);
+      final dispatcher = _notificationDispatcher;
+      if (dispatcher != null) {
+        try {
+          await dispatcher.notifySystemAlert(
+            recipientUserId: actor,
+            title: 'Pay Run Approved: $runId',
+            message: 'Pay run $runId was approved and is ready to lock.',
+            priority: NotificationPriority.info,
+            module: CrmModule.hrPayroll,
+          );
+        } catch (e, st) {
+          CrmLogger.warning(
+            'PayrollOperationsCubit',
+            'Non-blocking approval notification dispatch failed: $e',
+            e,
+            st,
+          );
+        }
+      }
+      return res;
+    },
+    'Pay run approved.',
+  );
 
   Future<void> lock(String runId, String actor) => _mutate(
-    () => _repository.lockRun(runId, actor),
+    () async {
+      final res = await _repository.lockRun(runId, actor);
+      final dispatcher = _notificationDispatcher;
+      if (dispatcher != null) {
+        try {
+          await dispatcher.notifySystemAlert(
+            recipientUserId: actor,
+            title: 'Pay Run Locked: $runId',
+            message:
+                'Pay run $runId is locked; payslips and payment batch generated.',
+            priority: NotificationPriority.info,
+            module: CrmModule.hrPayroll,
+          );
+        } catch (e, st) {
+          CrmLogger.warning(
+            'PayrollOperationsCubit',
+            'Non-blocking lock notification dispatch failed: $e',
+            e,
+            st,
+          );
+        }
+      }
+      return res;
+    },
     'Pay run locked and payment batch created.',
   );
 

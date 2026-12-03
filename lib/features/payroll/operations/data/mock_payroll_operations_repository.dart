@@ -1,3 +1,5 @@
+import '../../../hr/domain/entities/employee.dart';
+import '../../../hr/domain/repositories/employee_repository.dart';
 import '../../shared/domain/money.dart';
 import '../domain/payroll_operations.dart';
 import '../domain/payroll_operations_repository.dart';
@@ -11,81 +13,202 @@ class PayrollOperationException implements Exception {
 
 class MockPayrollOperationsRepository implements PayrollOperationsRepository {
   final Duration latency;
+  final EmployeeRepository? _employeeRepository;
   final List<EmployeeCompensation> _employees;
   final List<PayrollInput> _inputs;
   final List<PayRun> _runs;
   final List<PaymentBatch> _payments;
+  final Map<String, bool> _lastSyncedActive = {};
+  bool _initializedFromHr = false;
   int _sequence = 10;
 
   MockPayrollOperationsRepository({
     this.latency = const Duration(milliseconds: 180),
-  }) : _employees = [
-         const EmployeeCompensation(
-           employeeId: 'EMP-001',
-           employeeName: 'Aarav Fernando',
-           department: 'Sales',
-           basicSalary: Money(8500000),
-           fixedAllowance: Money(1500000),
-           fixedDeduction: Money(350000),
-           maskedBankAccount: '**** 1042',
-         ),
-         const EmployeeCompensation(
-           employeeId: 'EMP-002',
-           employeeName: 'Nimali Perera',
-           department: 'Finance',
-           basicSalary: Money(11000000),
-           fixedAllowance: Money(2200000),
-           fixedDeduction: Money(500000),
-           maskedBankAccount: '**** 7718',
-         ),
-         const EmployeeCompensation(
-           employeeId: 'EMP-003',
-           employeeName: 'Kavindu Silva',
-           department: 'Operations',
-           basicSalary: Money(7200000),
-           fixedAllowance: Money(900000),
-           fixedDeduction: Money(275000),
-           maskedBankAccount: '**** 3390',
-         ),
-       ],
-       _inputs = [
-         const PayrollInput(
-           id: 'input-1',
-           employeeId: 'EMP-001',
-           kind: PayrollInputKind.bonus,
-           amount: Money(500000),
-           note: 'Quarterly sales bonus',
-         ),
-         const PayrollInput(
-           id: 'input-2',
-           employeeId: 'EMP-003',
-           kind: PayrollInputKind.overtime,
-           amount: Money(225000),
-           note: 'Approved overtime',
-         ),
-       ],
+    EmployeeRepository? employeeRepository,
+  }) : _employeeRepository = employeeRepository,
+       _employees = employeeRepository != null
+           ? []
+           : [
+               const EmployeeCompensation(
+                 employeeId: 'EMP-001',
+                 employeeName: 'Aarav Fernando',
+                 department: 'Sales',
+                 basicSalary: Money(8500000),
+                 fixedAllowance: Money(1500000),
+                 fixedDeduction: Money(350000),
+                 maskedBankAccount: '**** 1042',
+               ),
+               const EmployeeCompensation(
+                 employeeId: 'EMP-002',
+                 employeeName: 'Nimali Perera',
+                 department: 'Finance',
+                 basicSalary: Money(11000000),
+                 fixedAllowance: Money(2200000),
+                 fixedDeduction: Money(500000),
+                 maskedBankAccount: '**** 7718',
+               ),
+               const EmployeeCompensation(
+                 employeeId: 'EMP-003',
+                 employeeName: 'Kavindu Silva',
+                 department: 'Operations',
+                 basicSalary: Money(7200000),
+                 fixedAllowance: Money(900000),
+                 fixedDeduction: Money(275000),
+                 maskedBankAccount: '**** 3390',
+               ),
+             ],
+       _inputs = employeeRepository != null
+           ? []
+           : [
+               const PayrollInput(
+                 id: 'input-1',
+                 employeeId: 'EMP-001',
+                 kind: PayrollInputKind.bonus,
+                 amount: Money(500000),
+                 note: 'Quarterly sales bonus',
+               ),
+               const PayrollInput(
+                 id: 'input-2',
+                 employeeId: 'EMP-003',
+                 kind: PayrollInputKind.overtime,
+                 amount: Money(225000),
+                 note: 'Approved overtime',
+               ),
+             ],
        _runs = [],
        _payments = [] {
-    final seededLines = _calculateLines();
-    final run = PayRun(
-      id: 'run-seeded',
-      periodLabel: 'September 2026',
-      status: PayRunStatus.underReview,
-      preparedBy: 'payroll-maker',
-      lines: seededLines,
-      createdAt: DateTime(2026, 9, 25),
-      auditTrail: const [
-        'Created by payroll-maker',
-        'Calculated by payroll-maker',
-        'Submitted for review by payroll-maker',
-      ],
+    if (employeeRepository == null) {
+      _runs.add(_buildSeededRun(_calculateLines()));
+    }
+  }
+
+  static PayRun _buildSeededRun(List<PayrollLine> lines) => PayRun(
+    id: 'run-seeded',
+    periodLabel: 'September 2026',
+    status: PayRunStatus.underReview,
+    preparedBy: 'payroll-maker',
+    lines: lines,
+    createdAt: DateTime(2026, 9, 25),
+    auditTrail: const [
+      'Created by payroll-maker',
+      'Calculated by payroll-maker',
+      'Submitted for review by payroll-maker',
+    ],
+  );
+
+  Future<void> _syncFromEmployeeRepository() async {
+    final repo = _employeeRepository;
+    if (repo == null) return;
+
+    final hrEmployees = await repo.getEmployees();
+    for (final hr in hrEmployees) {
+      final payrollId = (hr.employeeCode?.trim().isNotEmpty == true)
+          ? hr.employeeCode!.trim()
+          : hr.id;
+      final department = (hr.department?.trim().isNotEmpty == true)
+          ? hr.department!.trim()
+          : 'General';
+      final existingIndex = _employees.indexWhere(
+        (item) => item.employeeId == payrollId,
+      );
+
+      if (existingIndex >= 0) {
+        final existing = _employees[existingIndex];
+        final prevActive = _lastSyncedActive[payrollId];
+        final nextHold = (prevActive != null && prevActive != hr.isActive)
+            ? !hr.isActive
+            : existing.onHold;
+        _employees[existingIndex] = EmployeeCompensation(
+          employeeId: existing.employeeId,
+          employeeName: hr.fullName,
+          department: department,
+          basicSalary: existing.basicSalary,
+          fixedAllowance: existing.fixedAllowance,
+          fixedDeduction: existing.fixedDeduction,
+          maskedBankAccount: existing.maskedBankAccount,
+          onHold: nextHold,
+        );
+      } else {
+        final (basic, allowance, deduction) = _defaultCompensationFor(hr);
+        final bankDigits = (1042 + _employees.length * 1373) % 9000 + 1000;
+        _employees.add(
+          EmployeeCompensation(
+            employeeId: payrollId,
+            employeeName: hr.fullName,
+            department: department,
+            basicSalary: basic,
+            fixedAllowance: allowance,
+            fixedDeduction: deduction,
+            maskedBankAccount: '**** $bankDigits',
+            onHold: !hr.isActive,
+          ),
+        );
+      }
+      _lastSyncedActive[payrollId] = hr.isActive;
+    }
+
+    if (!_initializedFromHr) {
+      _initializedFromHr = true;
+      final active = _employees.where((e) => !e.onHold).toList();
+      if (active.isNotEmpty) {
+        _inputs.add(
+          PayrollInput(
+            id: 'input-1',
+            employeeId: active.first.employeeId,
+            kind: PayrollInputKind.bonus,
+            amount: const Money(500000),
+            note: 'Quarterly performance bonus',
+          ),
+        );
+      }
+      if (active.length >= 3) {
+        _inputs.add(
+          PayrollInput(
+            id: 'input-2',
+            employeeId: active[2].employeeId,
+            kind: PayrollInputKind.overtime,
+            amount: const Money(225000),
+            note: 'Approved overtime',
+          ),
+        );
+      }
+      if (_runs.isEmpty) {
+        _runs.add(_buildSeededRun(_calculateLines()));
+      }
+    }
+  }
+
+  static (Money, Money, Money) _defaultCompensationFor(Employee employee) {
+    final role = '${employee.designation ?? ''} ${employee.department ?? ''}'
+        .toLowerCase();
+    if (role.contains('admin') || role.contains('manager')) {
+      return (
+        const Money(11000000),
+        const Money(2200000),
+        const Money(500000),
+      );
+    }
+    if (role.contains('senior') ||
+        role.contains('supervisor') ||
+        role.contains('analyst') ||
+        role.contains('hr')) {
+      return (
+        const Money(8500000),
+        const Money(1500000),
+        const Money(350000),
+      );
+    }
+    return (
+      const Money(7200000),
+      const Money(900000),
+      const Money(275000),
     );
-    _runs.add(run);
   }
 
   @override
   Future<PayrollOperationsSnapshot> load() async {
     await _delay();
+    await _syncFromEmployeeRepository();
     return PayrollOperationsSnapshot(
       employees: List.unmodifiable(_employees),
       inputs: List.unmodifiable(_inputs),
@@ -103,6 +226,7 @@ class MockPayrollOperationsRepository implements PayrollOperationsRepository {
     required Money fixedDeduction,
   }) async {
     await _delay();
+    await _syncFromEmployeeRepository();
     if (basicSalary.paise <= 0 ||
         fixedAllowance.paise < 0 ||
         fixedDeduction.paise < 0) {
@@ -121,6 +245,7 @@ class MockPayrollOperationsRepository implements PayrollOperationsRepository {
   @override
   Future<void> setPayrollHold(String employeeId, bool value) async {
     await _delay();
+    await _syncFromEmployeeRepository();
     final index = _employeeIndex(employeeId);
     _employees[index] = _employees[index].copyWith(onHold: value);
   }
@@ -133,6 +258,7 @@ class MockPayrollOperationsRepository implements PayrollOperationsRepository {
     required String note,
   }) async {
     await _delay();
+    await _syncFromEmployeeRepository();
     _employeeIndex(employeeId);
     if (amount.paise <= 0) {
       throw const PayrollOperationException(
@@ -186,6 +312,7 @@ class MockPayrollOperationsRepository implements PayrollOperationsRepository {
   @override
   Future<PayRun> calculateRun(String runId, String actor) async {
     await _delay();
+    await _syncFromEmployeeRepository();
     final index = _runIndex(runId);
     final run = _runs[index];
     if (run.status != PayRunStatus.draft &&

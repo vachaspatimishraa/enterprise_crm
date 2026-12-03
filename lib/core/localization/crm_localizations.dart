@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Industrial-grade Localization dictionary for Vinay Enterprise CRM.
 /// Supports English ('en'), Spanish ('es'), Hindi ('hi'), and German ('de').

@@ -18,7 +18,7 @@ import 'package:enterprise_crm/features/inventory/domain/inputs/adjust_inventory
 import 'package:enterprise_crm/features/inventory/domain/inputs/record_opening_stock_input.dart';
 import 'package:enterprise_crm/features/inventory/domain/repositories/inventory_repository.dart';
 import 'package:enterprise_crm/features/inventory/presentation/screens/create_inventory_item_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:enterprise_crm/features/inventory/domain/entities/inventory_import_models.dart';
 import 'package:enterprise_crm/features/inventory/domain/entities/pending_inventory_deletion.dart';

@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:enterprise_crm/features/vendors/domain/entities/vendor_record.dart';
 import 'package:enterprise_crm/features/vendors/domain/entities/vendor_status.dart';

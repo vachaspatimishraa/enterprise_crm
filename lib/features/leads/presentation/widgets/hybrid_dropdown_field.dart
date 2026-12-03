@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A hybrid input field combining text box, search box, and dropdown list behaviors.
 ///

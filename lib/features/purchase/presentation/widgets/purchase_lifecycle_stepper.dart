@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/purchase_order_status.dart';
 
 /// Visual lifecycle stepper for tracking purchase order procurement and receipt progression.

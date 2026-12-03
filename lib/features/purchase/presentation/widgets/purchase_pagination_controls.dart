@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Clean pagination controls widget for the Purchase workspace.
 class PurchasePaginationControls extends StatelessWidget {

@@ -11,7 +11,7 @@ import 'package:enterprise_crm/features/leads/domain/repositories/lead_repositor
 import 'package:enterprise_crm/features/leads/presentation/bloc/lead_assignment_cubit.dart';
 import 'package:enterprise_crm/features/leads/presentation/bloc/lead_assignment_state.dart';
 import 'package:enterprise_crm/features/leads/presentation/widgets/lead_assignee_selector.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeLeadRepository implements LeadRepository {

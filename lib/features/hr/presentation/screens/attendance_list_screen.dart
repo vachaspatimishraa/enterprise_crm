@@ -1,32 +1,40 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/presentation/screens/access_restricted_screen.dart';
 import '../../domain/entities/attendance_record.dart';
 import '../../domain/policies/hr_access_policy.dart';
+import '../../domain/repositories/attendance_management_repository.dart';
 import '../../domain/repositories/attendance_repository.dart';
+import '../../domain/repositories/employee_repository.dart';
 import '../bloc/attendance_list_cubit.dart';
 import '../bloc/attendance_list_state.dart';
 import '../widgets/attendance_status_badge.dart';
 import 'attendance_details_dialog.dart';
+import 'manual_attendance_screen.dart';
 
-/// Main Attendance Management Screen supporting List and Calendar views.
+/// Unified Attendance Management screen combining selected-date review,
+/// interactive monthly calendar, and searchable attendance history.
 class AttendanceListScreen extends StatelessWidget {
   final CurrentUser user;
   final AttendanceRepository repository;
+  final EmployeeRepository? employeeRepository;
   final String? initialEmployeeId;
   final DateTime? initialDate;
   final DateTime? initialCalendarMonth;
+  final DateTime? referenceDate;
   final AttendanceViewMode initialViewMode;
 
   const AttendanceListScreen({
     super.key,
     required this.user,
     required this.repository,
+    this.employeeRepository,
     this.initialEmployeeId,
     this.initialDate,
     this.initialCalendarMonth,
+    this.referenceDate,
     this.initialViewMode = AttendanceViewMode.list,
   });
 
@@ -46,7 +54,9 @@ class AttendanceListScreen extends StatelessWidget {
       child: _AttendanceListView(
         user: user,
         repository: repository,
-        initialCalendarMonth: initialCalendarMonth,
+        employeeRepository: employeeRepository,
+        initialCalendarMonth: initialCalendarMonth ?? initialDate,
+        referenceDate: referenceDate ?? initialDate,
       ),
     );
   }
@@ -55,12 +65,16 @@ class AttendanceListScreen extends StatelessWidget {
 class _AttendanceListView extends StatefulWidget {
   final CurrentUser user;
   final AttendanceRepository repository;
+  final EmployeeRepository? employeeRepository;
   final DateTime? initialCalendarMonth;
+  final DateTime? referenceDate;
 
   const _AttendanceListView({
     required this.user,
     required this.repository,
+    this.employeeRepository,
     this.initialCalendarMonth,
+    this.referenceDate,
   });
 
   @override
@@ -100,20 +114,95 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
     AttendanceDetailsDialog.show(context, record);
   }
 
+  void _syncCalendarMonth(DateTime date) {
+    setState(() {
+      _calendarMonth = DateTime.utc(date.year, date.month, 1);
+    });
+  }
+
+  String _formatDate(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
   Future<void> _pickDateFilter() async {
+    final cubit = context.read<AttendanceListCubit>();
     final picked = await showDatePicker(
       context: context,
       initialDate:
-          context.read<AttendanceListCubit>().state.selectedDate ??
-          _calendarMonth,
+          cubit.state.selectedDate ?? widget.referenceDate ?? _calendarMonth,
       firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
+      lastDate: DateTime(2035),
     );
     if (picked != null && mounted) {
-      context.read<AttendanceListCubit>().setSelectedDate(picked);
-      setState(() {
-        _calendarMonth = DateTime.utc(picked.year, picked.month, 1);
-      });
+      cubit.setSelectedDate(picked);
+      _syncCalendarMonth(picked);
+    }
+  }
+
+  Future<void> _pickDateRangeFilter() async {
+    final cubit = context.read<AttendanceListCubit>();
+    final initialStart =
+        cubit.state.startDate ??
+        cubit.state.selectedDate ??
+        widget.referenceDate ??
+        _calendarMonth;
+    final initialEnd = cubit.state.endDate ?? initialStart;
+    final picked = await showDateRangePicker(
+      context: context,
+      initialDateRange: DateTimeRange(start: initialStart, end: initialEnd),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (picked != null && mounted) {
+      cubit.setDateRange(picked.start, picked.end);
+      _syncCalendarMonth(picked.start);
+    }
+  }
+
+  EmployeeRepository? _resolveEmployeeRepository(BuildContext context) {
+    if (widget.employeeRepository != null) return widget.employeeRepository;
+    try {
+      return context.read<EmployeeRepository?>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _openManualAttendance(
+    BuildContext context,
+    AttendanceListState state,
+    EmployeeRepository employeeRepository,
+  ) async {
+    final repo = widget.repository;
+    if (repo is! AttendanceManagementRepository) return;
+    final managementRepo = repo as AttendanceManagementRepository;
+    final initialDate =
+        state.selectedDate ??
+        state.startDate ??
+        widget.referenceDate ??
+        _calendarMonth;
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ManualAttendanceScreen(
+          user: widget.user,
+          repository: managementRepo,
+          employeeRepository: employeeRepository,
+          initialDate: initialDate,
+        ),
+      ),
+    );
+    if (saved == true && context.mounted) {
+      await context.read<AttendanceListCubit>().refresh();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Attendance saved.')));
     }
   }
 
@@ -121,6 +210,11 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final employeeRepo = _resolveEmployeeRepository(context);
+    final canManage =
+        HrAccessPolicy.canManageAttendance(widget.user) &&
+        widget.repository is AttendanceManagementRepository &&
+        employeeRepo != null;
 
     return BlocBuilder<AttendanceListCubit, AttendanceListState>(
       builder: (context, state) {
@@ -137,6 +231,15 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
               ),
             ],
           ),
+          floatingActionButton: canManage
+              ? FloatingActionButton.extended(
+                  key: const Key('attendance_list_add_button'),
+                  icon: const Icon(Icons.edit_calendar_outlined),
+                  label: const Text('Add Attendance'),
+                  onPressed: () =>
+                      _openManualAttendance(context, state, employeeRepo),
+                )
+              : null,
           body: LayoutBuilder(
             builder: (context, constraints) {
               final isHeightConstrained = constraints.maxHeight < 560;
@@ -274,7 +377,86 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
             ),
             const SizedBox(height: 12),
 
-            // Bottom Row: Status Filter Chips & Date Filter
+            // Date Scope & History Controls
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    key: const Key('attendance_date_chip_all'),
+                    label: const Text('All Dates'),
+                    selected:
+                        state.selectedDate == null && !state.hasDateRange,
+                    onSelected: (_) {
+                      context.read<AttendanceListCubit>().clearDateFilters();
+                    },
+                  ),
+                  if (widget.referenceDate != null) ...[
+                    const SizedBox(width: 8),
+                    FilterChip(
+                      key: const Key('attendance_date_chip_selected'),
+                      avatar: const Icon(Icons.today_outlined, size: 16),
+                      label: Text(
+                        'Selected: ${_formatDate(widget.referenceDate!)}',
+                      ),
+                      selected:
+                          state.selectedDate != null &&
+                          _isSameDay(
+                            state.selectedDate!,
+                            widget.referenceDate!,
+                          ),
+                      onSelected: (selected) {
+                        final cubit = context.read<AttendanceListCubit>();
+                        if (selected) {
+                          cubit.setSelectedDate(widget.referenceDate);
+                          _syncCalendarMonth(widget.referenceDate!);
+                        } else {
+                          cubit.clearDateFilters();
+                        }
+                      },
+                    ),
+                  ],
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    key: const Key('attendance_date_picker_button'),
+                    icon: const Icon(Icons.event, size: 16),
+                    label: Text(
+                      state.selectedDate != null
+                          ? _formatDate(state.selectedDate!)
+                          : 'Pick Date',
+                    ),
+                    onPressed: _pickDateFilter,
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    key: const Key('attendance_date_range_button'),
+                    icon: const Icon(Icons.date_range_outlined, size: 16),
+                    label: Text(
+                      state.hasDateRange
+                          ? '${_formatDate(state.startDate!)} – ${_formatDate(state.endDate!)}'
+                          : 'Date Range',
+                    ),
+                    onPressed: _pickDateRangeFilter,
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    key: const Key('attendance_sort_button'),
+                    icon: const Icon(Icons.swap_vert, size: 16),
+                    label: Text(
+                      state.sortOrder == AttendanceSortOrder.newestFirst
+                          ? 'Newest first'
+                          : 'Oldest first',
+                    ),
+                    onPressed: () {
+                      context.read<AttendanceListCubit>().toggleSortOrder();
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // Status Filter Chips & Reset
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -295,19 +477,8 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                         },
                       ),
                     ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    key: const Key('attendance_date_picker_button'),
-                    icon: const Icon(Icons.event, size: 16),
-                    label: Text(
-                      state.selectedDate != null
-                          ? '${state.selectedDate!.year}-${state.selectedDate!.month.toString().padLeft(2, '0')}-${state.selectedDate!.day.toString().padLeft(2, '0')}'
-                          : 'Pick Date',
-                    ),
-                    onPressed: _pickDateFilter,
-                  ),
                   if (state.hasActiveFilters) ...[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                     TextButton.icon(
                       key: const Key('attendance_reset_filters_button'),
                       icon: const Icon(Icons.close, size: 16),
@@ -321,6 +492,16 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                 ],
               ),
             ),
+            if (state.isLoaded) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Showing ${state.filteredRecords.length} of ${state.records.length} records',
+                key: const Key('attendance_results_summary'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -374,7 +555,13 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
     }
 
     if (state.viewMode == AttendanceViewMode.calendar) {
-      return _buildCalendarView(context, state, theme, colorScheme);
+      return _buildCalendarView(
+        context,
+        state,
+        theme,
+        colorScheme,
+        isInsideScrollable: isInsideScrollable,
+      );
     }
 
     if (state.isEmpty) {
@@ -510,37 +697,46 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
     BuildContext context,
     AttendanceListState state,
     ThemeData theme,
-    ColorScheme colorScheme,
-  ) {
+    ColorScheme colorScheme, {
+    bool isInsideScrollable = false,
+  }) {
     final year = _calendarMonth.year;
     final month = _calendarMonth.month;
     final daysInMonth = DateTime(year, month + 1, 0).day;
     final firstWeekday = DateTime(year, month, 1).weekday % 7; // Sunday = 0
 
     final monthName = _monthName(month);
+    final jumpTarget = state.selectedDate ?? widget.referenceDate;
+    final showJumpButton =
+        jumpTarget != null &&
+        (jumpTarget.year != year || jumpTarget.month != month);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
+    final calendarPanel = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 400),
       child: Column(
+        key: const Key('attendance_calendar_panel'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
           // Month Header
           Card(
             elevation: 0,
+            margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 8.0,
+                horizontal: 8.0,
+                vertical: 4.0,
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   IconButton(
                     key: const Key('calendar_prev_month_button'),
+                    visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.chevron_left),
                     onPressed: () {
                       setState(() {
@@ -552,15 +748,30 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                       });
                     },
                   ),
-                  Text(
-                    '$monthName $year',
-                    key: const Key('calendar_month_title'),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        '$monthName $year',
+                        key: const Key('calendar_month_title'),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
+                  if (showJumpButton)
+                    TextButton(
+                      key: const Key('calendar_jump_selected_button'),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => _syncCalendarMonth(jumpTarget),
+                      child: const Text('Selected'),
+                    ),
                   IconButton(
                     key: const Key('calendar_next_month_button'),
+                    visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.chevron_right),
                     onPressed: () {
                       setState(() {
@@ -576,22 +787,24 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
 
-          // Calendar Grid Card
+          // Compact Calendar Grid Card
           Card(
+            key: const Key('attendance_calendar_grid_card'),
             elevation: 0,
+            margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(12.0),
+              padding: const EdgeInsets.all(10.0),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Weekday Header
-                  Row(
-                    children: const [
+                  const Row(
+                    children: [
                       _WeekdayLabel('Sun'),
                       _WeekdayLabel('Mon'),
                       _WeekdayLabel('Tue'),
@@ -601,15 +814,14 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                       _WeekdayLabel('Sat'),
                     ],
                   ),
-                  const Divider(),
-                  // Days Grid
+                  const Divider(height: 12),
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 7,
-                          childAspectRatio: 1.1,
+                          mainAxisExtent: 38,
                           mainAxisSpacing: 4,
                           crossAxisSpacing: 4,
                         ),
@@ -624,6 +836,12 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                       final isSelected =
                           state.selectedDate != null &&
                           state.selectedDate!.isAtSameMomentAs(date);
+                      final isInRange =
+                          state.hasDateRange &&
+                          (state.startDate == null ||
+                              !date.isBefore(state.startDate!)) &&
+                          (state.endDate == null ||
+                              !date.isAfter(state.endDate!));
 
                       return InkWell(
                         onTap: () {
@@ -636,6 +854,10 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? colorScheme.primaryContainer
+                                : isInRange
+                                ? colorScheme.secondaryContainer.withValues(
+                                    alpha: 0.6,
+                                  )
                                 : hasRecords
                                 ? colorScheme.surfaceContainerHighest
                                       .withValues(alpha: 0.5)
@@ -644,6 +866,8 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                             border: Border.all(
                               color: isSelected
                                   ? colorScheme.primary
+                                  : isInRange
+                                  ? colorScheme.secondary
                                   : Colors.transparent,
                               width: 1.5,
                             ),
@@ -654,7 +878,9 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                               Text(
                                 '$dayNum',
                                 style: TextStyle(
-                                  fontWeight: isSelected || hasRecords
+                                  fontSize: 12.5,
+                                  fontWeight:
+                                      isSelected || isInRange || hasRecords
                                       ? FontWeight.bold
                                       : FontWeight.normal,
                                   color: isSelected
@@ -663,11 +889,11 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                                 ),
                               ),
                               if (hasRecords) ...[
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 1),
                                 Container(
                                   key: Key('calendar_day_badge_$dayNum'),
-                                  width: 6,
-                                  height: 6,
+                                  width: 5,
+                                  height: 5,
                                   decoration: BoxDecoration(
                                     color: isSelected
                                         ? colorScheme.primary
@@ -686,48 +912,106 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-
-          // Records for Selected Date
-          Text(
-            state.selectedDate != null
-                ? 'Records for ${state.selectedDate!.year}-${state.selectedDate!.month.toString().padLeft(2, '0')}-${state.selectedDate!.day.toString().padLeft(2, '0')}'
-                : 'All Filtered Records',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          if (state.filteredRecords.isEmpty)
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: colorScheme.outlineVariant),
-              ),
-              child: const Padding(
-                padding: EdgeInsets.all(24.0),
-                child: Center(
-                  child: Text(
-                    'No attendance records found for this selection.',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
-              ),
-            )
-          else
-            for (final r in state.filteredRecords)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8.0),
-                child: _AttendanceCard(
-                  key: Key('calendar_attendance_card_${r.id}'),
-                  record: r,
-                  onTap: () => _openDetails(r),
-                ),
-              ),
         ],
       ),
+    );
+
+    final recordsPanel = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                state.selectedDate != null
+                    ? 'Records for ${_formatDate(state.selectedDate!)}'
+                    : state.hasDateRange
+                    ? 'Records for ${_formatDate(state.startDate!)} – ${_formatDate(state.endDate!)}'
+                    : 'All Filtered Records',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            if (state.selectedDate != null || state.hasDateRange)
+              TextButton(
+                key: const Key('calendar_clear_day_button'),
+                onPressed: () {
+                  context.read<AttendanceListCubit>().clearDateFilters();
+                },
+                child: const Text('Show all'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (state.filteredRecords.isEmpty)
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: colorScheme.outlineVariant),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.all(24.0),
+              child: Center(
+                child: Text(
+                  'No attendance records found for this selection.',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ),
+            ),
+          )
+        else
+          for (final r in state.filteredRecords)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: _AttendanceCard(
+                key: Key('calendar_attendance_card_${r.id}'),
+                record: r,
+                onTap: () => _openDetails(r),
+              ),
+            ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 840 && !isInsideScrollable;
+        if (isWide) {
+          return Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SingleChildScrollView(
+                  child: SizedBox(width: 360, child: calendarPanel),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: SingleChildScrollView(child: recordsPanel),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final content = Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: calendarPanel),
+              const SizedBox(height: 16),
+              recordsPanel,
+            ],
+          ),
+        );
+
+        return isInsideScrollable
+            ? content
+            : SingleChildScrollView(child: content);
+      },
     );
   }
 

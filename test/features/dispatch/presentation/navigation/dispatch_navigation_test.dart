@@ -10,7 +10,7 @@ import 'package:enterprise_crm/features/dispatch/data/repositories/mock_dispatch
 import 'package:enterprise_crm/features/dispatch/presentation/screens/dispatch_workspace_screen.dart';
 import 'package:enterprise_crm/features/inventory/data/repositories/mock_inventory_repository.dart';
 import 'package:enterprise_crm/features/leads/data/repositories/mock_lead_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/mock_auth_test_fixtures.dart';

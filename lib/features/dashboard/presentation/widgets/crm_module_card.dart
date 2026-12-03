@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../auth/domain/entities/crm_module.dart';
 import '../mappers/crm_module_presentation.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/domain/entities/current_user.dart';
@@ -9,7 +9,6 @@ import '../../domain/repositories/attendance_management_repository.dart';
 import '../../domain/repositories/employee_repository.dart';
 import '../bloc/attendance_dashboard_cubit.dart';
 import '../bloc/attendance_dashboard_state.dart';
-import '../bloc/attendance_list_state.dart';
 import '../widgets/attendance_feature_card.dart';
 import 'attendance_list_screen.dart';
 import 'manual_attendance_screen.dart';
@@ -357,29 +356,12 @@ class _FeatureGrid extends StatelessWidget {
           },
         ),
       AttendanceFeatureCard(
-        key: const Key('attendance_feature_daily_records'),
-        icon: Icons.today_outlined,
-        title: 'Selected date records',
-        description: 'Search and review records for the selected date',
-        onTap: () => _openList(context, initialDate: selectedDate),
-      ),
-      AttendanceFeatureCard(
-        key: const Key('attendance_feature_calendar'),
+        key: const Key('attendance_feature_records'),
         icon: Icons.calendar_month_outlined,
-        title: 'Calendar',
-        description: 'Browse attendance records by month and date',
-        onTap: () => _openList(
-          context,
-          initialViewMode: AttendanceViewMode.calendar,
-          initialCalendarMonth: selectedDate,
-        ),
-      ),
-      AttendanceFeatureCard(
-        key: const Key('attendance_feature_history'),
-        icon: Icons.history_outlined,
-        title: 'Attendance history',
-        description: 'Search and filter all available attendance records',
-        onTap: () => _openList(context),
+        title: 'Attendance records & calendar',
+        description:
+            'Search history, filter by selected date or range, and switch between list & calendar views',
+        onTap: () => _openRecordsWorkspace(context, selectedDate),
       ),
     ];
 
@@ -403,22 +385,23 @@ class _FeatureGrid extends StatelessWidget {
     );
   }
 
-  void _openList(
-    BuildContext context, {
-    DateTime? initialDate,
-    DateTime? initialCalendarMonth,
-    AttendanceViewMode initialViewMode = AttendanceViewMode.list,
-  }) {
-    Navigator.of(context).push(
+  Future<void> _openRecordsWorkspace(
+    BuildContext context,
+    DateTime selectedDate,
+  ) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => AttendanceListScreen(
           user: user,
           repository: repository,
-          initialDate: initialDate,
-          initialCalendarMonth: initialCalendarMonth,
-          initialViewMode: initialViewMode,
+          employeeRepository: employeeRepository,
+          initialCalendarMonth: selectedDate,
+          referenceDate: selectedDate,
         ),
       ),
     );
+    if (context.mounted) {
+      await context.read<AttendanceDashboardCubit>().refresh();
+    }
   }
 }

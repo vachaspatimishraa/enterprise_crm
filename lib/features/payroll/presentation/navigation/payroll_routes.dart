@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/config/app_config.dart';
@@ -87,7 +87,16 @@ abstract final class PayrollRoutes {
     } else {
       screen = const AccessRestrictedScreen();
     }
-    return MaterialPageRoute<void>(settings: settings, builder: (_) => screen);
+    return PageRouteBuilder<void>(
+      settings: settings,
+      transitionDuration: const Duration(milliseconds: 220),
+      reverseTransitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (_, _, _) => screen,
+      transitionsBuilder: (_, animation, _, child) => FadeTransition(
+        opacity: animation.drive(CurveTween(curve: Curves.easeOutCubic)),
+        child: child,
+      ),
+    );
   }
 
   static int? _configurationTab(String routeName) => switch (routeName) {

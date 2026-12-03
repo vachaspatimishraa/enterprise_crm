@@ -3,7 +3,7 @@ import 'package:enterprise_crm/features/leads/presentation/models/lead_import_co
 import 'package:enterprise_crm/features/leads/presentation/models/lead_import_parsed_file.dart';
 import 'package:enterprise_crm/features/leads/presentation/models/lead_import_structure_analysis.dart';
 import 'package:enterprise_crm/features/leads/presentation/screens/lead_import_mapping_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

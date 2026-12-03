@@ -8,7 +8,7 @@ import 'package:enterprise_crm/features/hr/data/repositories/mock_employee_repos
 import 'package:enterprise_crm/features/hr/presentation/screens/attendance_home_screen.dart';
 import 'package:enterprise_crm/features/hr/presentation/screens/attendance_list_screen.dart';
 import 'package:enterprise_crm/features/hr/presentation/screens/manual_attendance_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -76,32 +76,52 @@ void main() {
     );
   });
 
-  testWidgets('selected-date card opens a filtered attendance list', (
-    tester,
-  ) async {
-    await tester.pumpWidget(buildApp());
-    await tester.pumpAndSettle();
+  testWidgets(
+    'combines selected date, calendar, and history into a single card with full tools',
+    (tester) async {
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('attendance_feature_daily_records')));
-    await tester.pumpAndSettle();
+      // The 3 duplicate cards are combined into one unified card
+      expect(
+        find.byKey(const Key('attendance_feature_daily_records')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('attendance_feature_calendar')), findsNothing);
+      expect(find.byKey(const Key('attendance_feature_history')), findsNothing);
+      expect(
+        find.byKey(const Key('attendance_feature_records')),
+        findsOneWidget,
+      );
 
-    expect(find.byType(AttendanceListScreen), findsOneWidget);
-    expect(find.text('2026-09-24'), findsWidgets);
-    expect(find.text('2026-09-21'), findsNothing);
-  });
+      await tester.tap(find.byKey(const Key('attendance_feature_records')));
+      await tester.pumpAndSettle();
 
-  testWidgets('calendar card opens attendance in calendar mode', (
-    tester,
-  ) async {
-    await tester.pumpWidget(buildApp());
-    await tester.pumpAndSettle();
+      expect(find.byType(AttendanceListScreen), findsOneWidget);
+      // Opens full history with quick Selected Date pill and List/Calendar toggle
+      expect(find.text('2026-09-21'), findsWidgets);
+      expect(find.text('2026-09-24'), findsWidgets);
 
-    await tester.tap(find.byKey(const Key('attendance_feature_calendar')));
-    await tester.pumpAndSettle();
+      // 1-tap quick filter to dashboard's selected date
+      await tester.tap(
+        find.byKey(const Key('attendance_date_chip_selected')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2026-09-24'), findsWidgets);
+      expect(find.text('2026-09-21'), findsNothing);
 
-    expect(find.byType(AttendanceListScreen), findsOneWidget);
-    expect(find.byKey(const Key('calendar_month_title')), findsOneWidget);
-  });
+      // 1-tap back to All Dates
+      await tester.tap(find.byKey(const Key('attendance_date_chip_all')));
+      await tester.pumpAndSettle();
+      expect(find.text('2026-09-21'), findsWidgets);
+
+      // Switch to Calendar mode in the same screen
+      await tester.tap(find.text('Calendar'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('calendar_month_title')), findsOneWidget);
+      expect(find.text('September 2026'), findsOneWidget);
+    },
+  );
 
   testWidgets('admin sees team and manual attendance operations', (
     tester,

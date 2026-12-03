@@ -6,7 +6,7 @@ import 'package:enterprise_crm/features/hr/presentation/widgets/hr_page_header.d
 import 'package:enterprise_crm/features/hr/presentation/widgets/hr_responsive_grid.dart';
 import 'package:enterprise_crm/features/hr/presentation/widgets/hr_section_card.dart';
 import 'package:enterprise_crm/features/hr/presentation/widgets/hr_summary_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
