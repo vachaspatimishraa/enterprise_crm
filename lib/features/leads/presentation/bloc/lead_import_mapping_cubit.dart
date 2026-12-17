@@ -49,6 +49,7 @@ class LeadImportMappingCubit extends Cubit<LeadImportMappingState> {
     var stateCol = state.mapping.stateColumnIndex;
     var countryCol = state.mapping.countryColumnIndex;
     var sourceCol = state.mapping.sourceColumnIndex;
+    var categoryCol = state.mapping.categoryColumnIndex;
     var priorityCol = state.mapping.priorityColumnIndex;
     var requirementCol = state.mapping.requirementColumnIndex;
     var estimatedValueCol = state.mapping.estimatedValueColumnIndex;
@@ -81,6 +82,10 @@ class LeadImportMappingCubit extends Cubit<LeadImportMappingState> {
       }
       if (target != LeadImportTargetField.source && sourceCol == columnIndex) {
         sourceCol = null;
+      }
+      if (target != LeadImportTargetField.category &&
+          categoryCol == columnIndex) {
+        categoryCol = null;
       }
       if (target != LeadImportTargetField.priority &&
           priorityCol == columnIndex) {
@@ -117,6 +122,8 @@ class LeadImportMappingCubit extends Cubit<LeadImportMappingState> {
         countryCol = columnIndex;
       case LeadImportTargetField.source:
         sourceCol = columnIndex;
+      case LeadImportTargetField.category:
+        categoryCol = columnIndex;
       case LeadImportTargetField.priority:
         priorityCol = columnIndex;
       case LeadImportTargetField.requirement:
@@ -138,6 +145,7 @@ class LeadImportMappingCubit extends Cubit<LeadImportMappingState> {
       stateColumnIndex: stateCol,
       countryColumnIndex: countryCol,
       sourceColumnIndex: sourceCol,
+      categoryColumnIndex: categoryCol,
       priorityColumnIndex: priorityCol,
       requirementColumnIndex: requirementCol,
       estimatedValueColumnIndex: estimatedValueCol,
@@ -183,6 +191,9 @@ class LeadImportMappingCubit extends Cubit<LeadImportMappingState> {
   void mapSourceTo(int? columnIndex) =>
       setMapping(LeadImportTargetField.source, columnIndex);
 
+  void mapCategoryTo(int? columnIndex) =>
+      setMapping(LeadImportTargetField.category, columnIndex);
+
   void mapPriorityTo(int? columnIndex) =>
       setMapping(LeadImportTargetField.priority, columnIndex);
 
@@ -212,6 +223,7 @@ class LeadImportMappingCubit extends Cubit<LeadImportMappingState> {
     int? stateCol;
     int? countryCol;
     int? sourceCol;
+    int? categoryCol;
     int? priorityCol;
     int? requirementCol;
     int? estimatedValueCol;
@@ -291,6 +303,13 @@ class LeadImportMappingCubit extends Cubit<LeadImportMappingState> {
                 h.contains('source'))) {
           sourceCol = col.index;
           used.add(col.index);
+        } else if (categoryCol == null &&
+            (h == 'category' ||
+                h == 'lead category' ||
+                h == 'business category' ||
+                h.contains('category'))) {
+          categoryCol = col.index;
+          used.add(col.index);
         } else if (priorityCol == null &&
             (h == 'priority' ||
                 h == 'lead priority' ||
@@ -338,6 +357,7 @@ class LeadImportMappingCubit extends Cubit<LeadImportMappingState> {
       stateColumnIndex: stateCol,
       countryColumnIndex: countryCol,
       sourceColumnIndex: sourceCol,
+      categoryColumnIndex: categoryCol,
       priorityColumnIndex: priorityCol,
       requirementColumnIndex: requirementCol,
       estimatedValueColumnIndex: estimatedValueCol,

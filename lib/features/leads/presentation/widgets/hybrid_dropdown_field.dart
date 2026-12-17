@@ -59,6 +59,19 @@ class _HybridDropdownFieldState extends State<HybridDropdownField> {
   }
 
   bool _isDisposed = false;
+  bool _pointerDownInOverlay = false;
+
+  @override
+  void didUpdateWidget(covariant HybridDropdownField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.options != widget.options && _isOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_isDisposed) {
+          _updateOverlay();
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -76,7 +89,7 @@ class _HybridDropdownFieldState extends State<HybridDropdownField> {
   }
 
   void _onFocusChange() {
-    if (!_focusNode.hasFocus) {
+    if (!_focusNode.hasFocus && !_pointerDownInOverlay) {
       _removeOverlay();
     }
   }
@@ -138,10 +151,17 @@ class _HybridDropdownFieldState extends State<HybridDropdownField> {
           targetAnchor: Alignment.bottomLeft,
           followerAnchor: Alignment.topLeft,
           offset: const Offset(0, 4),
-          child: TapRegion(
-            groupId: _regionGroupId,
-            onTapOutside: (_) => _removeOverlay(),
-            child: Material(
+          child: Listener(
+            onPointerDown: (_) => _pointerDownInOverlay = true,
+            onPointerUp: (_) => _pointerDownInOverlay = false,
+            onPointerCancel: (_) => _pointerDownInOverlay = false,
+            child: TapRegion(
+              groupId: _regionGroupId,
+              onTapOutside: (_) {
+                _pointerDownInOverlay = false;
+                _removeOverlay();
+              },
+              child: Material(
               elevation: 4,
               color: theme.colorScheme.surface,
               surfaceTintColor: theme.colorScheme.surfaceTint,
@@ -166,7 +186,11 @@ class _HybridDropdownFieldState extends State<HybridDropdownField> {
 
                     return InkWell(
                       onTap: () {
+                        _pointerDownInOverlay = false;
                         widget.controller.text = option;
+                        widget.controller.selection = TextSelection.collapsed(
+                          offset: option.length,
+                        );
                         widget.onChanged?.call(option);
                         _removeOverlay();
                         _focusNode.unfocus();
@@ -207,6 +231,7 @@ class _HybridDropdownFieldState extends State<HybridDropdownField> {
                   }).toList(),
                 ),
               ),
+            ),
             ),
           ),
         );

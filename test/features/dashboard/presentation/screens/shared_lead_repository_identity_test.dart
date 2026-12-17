@@ -78,8 +78,15 @@ void main() {
 
         expect(find.byType(UserDashboardScreen), findsOneWidget);
 
-        // 4. Open User Lead Workspace
-        await tester.tap(find.byKey(const Key('module_card_leadManagement')));
+        // 4. Open User Lead Workspace via left-side navbar (or drawer on narrow viewport)
+        final navItem = find.byKey(
+          const Key('side_nav_module_leadManagement'),
+        );
+        if (navItem.evaluate().isEmpty) {
+          await tester.tap(find.byKey(const Key('shell_drawer_menu_button')));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(navItem);
         await tester.pumpAndSettle();
 
         expect(find.byType(UserLeadWorkspaceScreen), findsOneWidget);

@@ -74,6 +74,18 @@ class LeadDataTable extends StatelessWidget {
             ),
             const DataColumn(
               label: Text(
+                'Category',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            const DataColumn(
+              label: Text(
+                'Priority',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            const DataColumn(
+              label: Text(
                 'Status',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
@@ -142,6 +154,20 @@ class LeadDataTable extends StatelessWidget {
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    (lead.metadata?['category']?.trim().isNotEmpty ?? false)
+                        ? lead.metadata!['category']!.trim()
+                        : '—',
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    (lead.metadata?['priority']?.trim().isNotEmpty ?? false)
+                        ? lead.metadata!['priority']!.trim()
+                        : '—',
                   ),
                 ),
                 DataCell(Text(formatLeadStatus(lead.status))),

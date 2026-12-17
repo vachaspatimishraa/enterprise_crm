@@ -31,68 +31,54 @@ class AppTheme {
     CrmUiDensity density = CrmUiDensity.standard,
   }) {
     final isDark = brightness == Brightness.dark;
-    final seed = isDark ? brand.darkSeed : brand.lightSeed;
+    final accent = isDark ? brand.darkSeed : brand.lightSeed;
     final baseScheme = ColorScheme.fromSeed(
-      seedColor: seed,
+      seedColor: accent,
       brightness: brightness,
     );
 
-    final ColorScheme colorScheme;
-    final Color scaffoldBg;
-    if (brand == CrmBrandTheme.lavender) {
-      colorScheme = isDark
-          ? baseScheme.copyWith(
-              primary: primaryDarkLavender,
-              onPrimary: const Color(0xFF1E1B2E),
-              primaryContainer: const Color(0xFF3B2E58),
-              onPrimaryContainer: const Color(0xFFEDE9FE),
-              surface: const Color(0xFF181524),
-              onSurface: const Color(0xFFF5F3FF),
-              onSurfaceVariant: const Color(0xFFB4ACCE),
-              surfaceContainerLowest: const Color(0xFF13101D),
-              surfaceContainerLow: const Color(0xFF1C182B),
-              surfaceContainer: const Color(0xFF221E33),
-              surfaceContainerHigh: const Color(0xFF2B263E),
-              outline: const Color(0xFF554D6E),
-              outlineVariant: const Color(0xFF38324D),
-            )
-          : baseScheme.copyWith(
-              primary: primaryLavender,
-              onPrimary: Colors.white,
-              primaryContainer: const Color(0xFFEDE9FE),
-              onPrimaryContainer: const Color(0xFF4C1D95),
-              surface: Colors.white,
-              onSurface: const Color(0xFF1E1B2E),
-              onSurfaceVariant: const Color(0xFF6B7280),
-              surfaceContainerLowest: Colors.white,
-              surfaceContainerLow: const Color(0xFFF9F8FD),
-              surfaceContainer: const Color(0xFFF3F0FA),
-              surfaceContainerHigh: const Color(0xFFEDE8F7),
-              outline: const Color(0xFFCBD5E1),
-              outlineVariant: const Color(0xFFE2E8F0),
-            );
-      scaffoldBg = isDark ? const Color(0xFF100E19) : const Color(0xFFF8F7FC);
-    } else {
-      colorScheme = isDark
-          ? baseScheme.copyWith(
-              surface: const Color(0xFF11151E),
-              surfaceContainerLowest: const Color(0xFF0C0F16),
-              surfaceContainerLow: const Color(0xFF161B26),
-              surfaceContainer: const Color(0xFF1C2230),
-              surfaceContainerHigh: const Color(0xFF242C3D),
-              outlineVariant: const Color(0xFF2B3548),
-            )
-          : baseScheme.copyWith(
-              surface: Colors.white,
-              surfaceContainerLowest: Colors.white,
-              surfaceContainerLow: const Color(0xFFF8FAFC),
-              surfaceContainer: const Color(0xFFF1F5F9),
-              surfaceContainerHigh: const Color(0xFFE2E8F0),
-              outline: const Color(0xFFCBD5E1),
-              outlineVariant: const Color(0xFFE2E8F0),
-            );
-      scaffoldBg = isDark ? const Color(0xFF0A0D14) : const Color(0xFFF5F7FB);
-    }
+    final ColorScheme colorScheme = isDark
+        ? baseScheme.copyWith(
+            primary: accent,
+            onPrimary: Colors.black,
+            primaryContainer: accent.withValues(alpha: 0.20),
+            onPrimaryContainer: accent,
+            secondary: accent,
+            onSecondary: Colors.black,
+            secondaryContainer: accent.withValues(alpha: 0.16),
+            onSecondaryContainer: accent,
+            surface: const Color(0xFF09090B),
+            onSurface: const Color(0xFFFAFAFA),
+            onSurfaceVariant: const Color(0xFFA1A1AA),
+            surfaceContainerLowest: const Color(0xFF000000),
+            surfaceContainerLow: const Color(0xFF111114),
+            surfaceContainer: const Color(0xFF18181B),
+            surfaceContainerHigh: const Color(0xFF27272A),
+            surfaceContainerHighest: const Color(0xFF2E2E33),
+            outline: const Color(0xFF3F3F46),
+            outlineVariant: const Color(0xFF27272A),
+          )
+        : baseScheme.copyWith(
+            primary: accent,
+            onPrimary: Colors.white,
+            primaryContainer: accent.withValues(alpha: 0.12),
+            onPrimaryContainer: accent,
+            secondary: accent,
+            onSecondary: Colors.white,
+            secondaryContainer: accent.withValues(alpha: 0.10),
+            onSecondaryContainer: accent,
+            surface: Colors.white,
+            onSurface: const Color(0xFF09090B),
+            onSurfaceVariant: const Color(0xFF52525B),
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: const Color(0xFFFAFAFA),
+            surfaceContainer: const Color(0xFFF4F4F5),
+            surfaceContainerHigh: const Color(0xFFE4E4E7),
+            surfaceContainerHighest: const Color(0xFFE4E4E7),
+            outline: const Color(0xFFD4D4D8),
+            outlineVariant: const Color(0xFFE4E4E7),
+          );
+    final Color scaffoldBg = isDark ? Colors.black : Colors.white;
 
     final dataRowMin = switch (density) {
       CrmUiDensity.compact => 40.0,
@@ -105,6 +91,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       visualDensity: density.visualDensity,
+      splashFactory: NoSplash.splashFactory,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: scaffoldBg,
       appBarTheme: AppBarTheme(

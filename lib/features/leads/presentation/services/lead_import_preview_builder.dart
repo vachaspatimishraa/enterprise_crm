@@ -103,6 +103,7 @@ class DefaultLeadImportPreviewBuilder implements LeadImportPreviewBuilder {
       if (mapping.stateColumnIndex != null) mapping.stateColumnIndex!,
       if (mapping.countryColumnIndex != null) mapping.countryColumnIndex!,
       if (mapping.sourceColumnIndex != null) mapping.sourceColumnIndex!,
+      if (mapping.categoryColumnIndex != null) mapping.categoryColumnIndex!,
       if (mapping.priorityColumnIndex != null) mapping.priorityColumnIndex!,
       if (mapping.requirementColumnIndex != null)
         mapping.requirementColumnIndex!,
@@ -147,6 +148,7 @@ class DefaultLeadImportPreviewBuilder implements LeadImportPreviewBuilder {
       final source = (mappedSource != null && mappedSource.isNotEmpty)
           ? mappedSource
           : mapping.defaultSource?.displayName;
+      final category = extractMapped(mapping.categoryColumnIndex);
       final priority = extractMapped(mapping.priorityColumnIndex);
       final requirement = extractMapped(mapping.requirementColumnIndex);
       final estimatedValue = extractMapped(mapping.estimatedValueColumnIndex);
@@ -160,6 +162,7 @@ class DefaultLeadImportPreviewBuilder implements LeadImportPreviewBuilder {
       final hasState = state != null && state.isNotEmpty;
       final hasCountry = country != null && country.isNotEmpty;
       final hasSource = mappedSource != null && mappedSource.isNotEmpty;
+      final hasCategory = category != null && category.isNotEmpty;
       final hasPriority = priority != null && priority.isNotEmpty;
       final hasRequirement = requirement != null && requirement.isNotEmpty;
       final hasEstimatedValue =
@@ -174,6 +177,7 @@ class DefaultLeadImportPreviewBuilder implements LeadImportPreviewBuilder {
           hasState ||
           hasCountry ||
           hasSource ||
+          hasCategory ||
           hasPriority ||
           hasRequirement ||
           hasEstimatedValue ||
@@ -192,6 +196,7 @@ class DefaultLeadImportPreviewBuilder implements LeadImportPreviewBuilder {
             state: state,
             country: country,
             source: source,
+            category: category,
             priority: priority,
             requirement: requirement,
             estimatedValue: estimatedValue,
@@ -234,6 +239,7 @@ class DefaultLeadImportPreviewBuilder implements LeadImportPreviewBuilder {
             state: state,
             country: country,
             source: source,
+            category: category,
             priority: priority,
             requirement: requirement,
             estimatedValue: estimatedValue,

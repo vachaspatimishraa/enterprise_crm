@@ -448,6 +448,16 @@ class _UserLeadDetailsContent extends StatelessWidget {
                             valueKey: const Key('user_lead_details_source_detail'),
                           ),
                         ],
+                        if (lead.metadata?['category'] != null &&
+                            lead.metadata!['category']!.trim().isNotEmpty) ...[
+                          _DetailRow(
+                            icon: Icons.category_outlined,
+                            label: 'Category',
+                            value: lead.metadata!['category']!.trim(),
+                            valueKey: const Key('user_lead_details_category'),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         if (lead.metadata?['priority'] != null &&
                             lead.metadata!['priority']!.trim().isNotEmpty) ...[
                           const SizedBox(height: 8),

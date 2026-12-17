@@ -5,8 +5,11 @@ import '../../domain/entities/lead_draft.dart';
 import '../../domain/repositories/lead_repository.dart';
 import '../bloc/lead_form_cubit.dart';
 import '../bloc/lead_form_state.dart';
+import '../utils/indian_states_and_districts.dart';
 import '../utils/lead_display_formatters.dart';
 import '../utils/lead_field_validators.dart';
+import '../utils/lead_location_and_source_presets.dart';
+import '../widgets/hybrid_dropdown_field.dart';
 
 class EditLeadScreen extends StatelessWidget {
   final Lead lead;
@@ -70,19 +73,52 @@ class _EditLeadView extends StatefulWidget {
 class _EditLeadViewState extends State<_EditLeadView> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _businessNameController;
   late final TextEditingController _phoneController;
   late final TextEditingController _emailController;
+  late final TextEditingController _stateController;
+  late final TextEditingController _cityController;
+  late final TextEditingController _categoryController;
+  late final TextEditingController _priorityController;
+  late final TextEditingController _estimatedValueController;
+  late final TextEditingController _requirementController;
+  late final TextEditingController _notesController;
 
   @override
   void initState() {
     super.initState();
+    final meta = widget.lead.metadata ?? const <String, String>{};
     _nameController = TextEditingController(text: widget.lead.name ?? '');
+    _businessNameController =
+        TextEditingController(text: widget.lead.businessName ?? '');
     _phoneController = TextEditingController(text: widget.lead.phone ?? '');
     _emailController = TextEditingController(text: widget.lead.email ?? '');
+    _stateController = TextEditingController(text: widget.lead.state ?? '');
+    _cityController = TextEditingController(text: widget.lead.city ?? '');
+    _categoryController = TextEditingController(text: meta['category'] ?? '');
+    _priorityController = TextEditingController(text: meta['priority'] ?? '');
+    _estimatedValueController = TextEditingController(
+      text: meta['estimated_value'] ?? meta['estimatedValue'] ?? '',
+    );
+    _requirementController =
+        TextEditingController(text: meta['requirement'] ?? '');
+    _notesController = TextEditingController(text: meta['notes'] ?? '');
 
-    _nameController.addListener(_onFieldChanged);
-    _phoneController.addListener(_onFieldChanged);
-    _emailController.addListener(_onFieldChanged);
+    for (final c in [
+      _nameController,
+      _businessNameController,
+      _phoneController,
+      _emailController,
+      _stateController,
+      _cityController,
+      _categoryController,
+      _priorityController,
+      _estimatedValueController,
+      _requirementController,
+      _notesController,
+    ]) {
+      c.addListener(_onFieldChanged);
+    }
 
     // Reset cubit if it holds a stale completed/failed state
     final cubit = context.read<LeadFormCubit>();
@@ -93,12 +129,22 @@ class _EditLeadViewState extends State<_EditLeadView> {
 
   @override
   void dispose() {
-    _nameController.removeListener(_onFieldChanged);
-    _phoneController.removeListener(_onFieldChanged);
-    _emailController.removeListener(_onFieldChanged);
-    _nameController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
+    for (final c in [
+      _nameController,
+      _businessNameController,
+      _phoneController,
+      _emailController,
+      _stateController,
+      _cityController,
+      _categoryController,
+      _priorityController,
+      _estimatedValueController,
+      _requirementController,
+      _notesController,
+    ]) {
+      c.removeListener(_onFieldChanged);
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -107,17 +153,22 @@ class _EditLeadViewState extends State<_EditLeadView> {
   }
 
   bool get _isDirty {
-    final currentName = _nameController.text.trim();
-    final currentPhone = _phoneController.text.trim();
-    final currentEmail = _emailController.text.trim();
-
-    final originalName = widget.lead.name?.trim() ?? '';
-    final originalPhone = widget.lead.phone?.trim() ?? '';
-    final originalEmail = widget.lead.email?.trim() ?? '';
-
-    return currentName != originalName ||
-        currentPhone != originalPhone ||
-        currentEmail != originalEmail;
+    final meta = widget.lead.metadata ?? const <String, String>{};
+    return _nameController.text.trim() != (widget.lead.name?.trim() ?? '') ||
+        _businessNameController.text.trim() !=
+            (widget.lead.businessName?.trim() ?? '') ||
+        _phoneController.text.trim() != (widget.lead.phone?.trim() ?? '') ||
+        _emailController.text.trim() != (widget.lead.email?.trim() ?? '') ||
+        _stateController.text.trim() != (widget.lead.state?.trim() ?? '') ||
+        _cityController.text.trim() != (widget.lead.city?.trim() ?? '') ||
+        _categoryController.text.trim() != (meta['category']?.trim() ?? '') ||
+        _priorityController.text.trim() != (meta['priority']?.trim() ?? '') ||
+        _estimatedValueController.text.trim() !=
+            ((meta['estimated_value'] ?? meta['estimatedValue'])?.trim() ??
+                '') ||
+        _requirementController.text.trim() !=
+            (meta['requirement']?.trim() ?? '') ||
+        _notesController.text.trim() != (meta['notes']?.trim() ?? '');
   }
 
   void _handleCancel() {
@@ -139,15 +190,40 @@ class _EditLeadViewState extends State<_EditLeadView> {
     }
 
     final name = _nameController.text.trim();
+    final businessName = _businessNameController.text.trim();
     final phone = _phoneController.text.trim();
     final email = _emailController.text.trim();
+    final stateVal = _stateController.text.trim();
+    final cityVal = _cityController.text.trim();
+
+    final updatedMeta = Map<String, String>.from(
+      widget.lead.metadata ?? const {},
+    );
+    void setMeta(String key, String value) {
+      if (value.isNotEmpty) {
+        updatedMeta[key] = value;
+      } else {
+        updatedMeta.remove(key);
+      }
+    }
+
+    setMeta('category', _categoryController.text.trim());
+    setMeta('priority', _priorityController.text.trim());
+    setMeta('estimated_value', _estimatedValueController.text.trim());
+    updatedMeta.remove('estimatedValue');
+    setMeta('requirement', _requirementController.text.trim());
+    setMeta('notes', _notesController.text.trim());
 
     final draft = LeadDraft(
       name: name.isEmpty ? null : name,
+      businessName: businessName.isEmpty ? null : businessName,
       phone: phone.isEmpty ? null : phone,
       email: email.isEmpty ? null : email,
+      city: cityVal.isEmpty ? null : cityVal,
+      state: stateVal.isEmpty ? null : stateVal,
       source: widget.lead.source,
       status: widget.lead.status,
+      metadata: updatedMeta.isEmpty ? null : updatedMeta,
     );
 
     cubit.updateLead(widget.lead.id, draft);
@@ -357,6 +433,18 @@ class _EditLeadViewState extends State<_EditLeadView> {
                                   border: OutlineInputBorder(),
                                 ),
                               ),
+                              const SizedBox(height: 16),
+                              TextFormField(
+                                controller: _businessNameController,
+                                enabled: !isSubmitting,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'Business / Company Name',
+                                  hintText: 'e.g. Acme Corp',
+                                  prefixIcon: Icon(Icons.business_outlined),
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
                               const SizedBox(height: 20),
 
                               // Section: Contact Information
@@ -386,6 +474,173 @@ class _EditLeadViewState extends State<_EditLeadView> {
                                 const SizedBox(height: 16),
                                 _buildEmailField(isSubmitting),
                               ],
+                              const SizedBox(height: 20),
+
+                              // Section: Location Information (State before District)
+                              Text(
+                                'Location Information',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Builder(
+                                builder: (context) {
+                                  final stateField = HybridDropdownField(
+                                    controller: _stateController,
+                                    options: indianStatesAndUTs,
+                                    labelText: 'State / UT',
+                                    hintText: 'e.g. Uttar Pradesh, Maharashtra',
+                                    prefixIcon: const Icon(Icons.map_outlined),
+                                    enabled: !isSubmitting,
+                                    onChanged: (newState) {
+                                      final nextDistricts =
+                                          districtsForState(newState);
+                                      setState(() {
+                                        if (nextDistricts.isNotEmpty &&
+                                            _cityController.text
+                                                .trim()
+                                                .isNotEmpty &&
+                                            !nextDistricts.any(
+                                              (d) =>
+                                                  d.toLowerCase() ==
+                                                  _cityController.text
+                                                      .trim()
+                                                      .toLowerCase(),
+                                            )) {
+                                          _cityController.clear();
+                                        }
+                                      });
+                                    },
+                                  );
+                                  final stateDistricts = districtsForState(
+                                    _stateController.text,
+                                  );
+                                  final districtField = HybridDropdownField(
+                                    controller: _cityController,
+                                    options: stateDistricts.isNotEmpty
+                                        ? stateDistricts
+                                        : defaultCitySuggestions,
+                                    labelText: 'District / City',
+                                    hintText: 'Select district',
+                                    prefixIcon: const Icon(
+                                      Icons.location_city_outlined,
+                                    ),
+                                    enabled: !isSubmitting,
+                                  );
+                                  if (isWide) {
+                                    return Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(child: stateField),
+                                        const SizedBox(width: 16),
+                                        Expanded(child: districtField),
+                                      ],
+                                    );
+                                  }
+                                  return Column(
+                                    children: [
+                                      stateField,
+                                      const SizedBox(height: 16),
+                                      districtField,
+                                    ],
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 20),
+
+                              // Section: Category & Requirements
+                              Text(
+                                'Category & Requirements',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              HybridDropdownField(
+                                controller: _categoryController,
+                                options: defaultLeadCategories,
+                                labelText: 'Category',
+                                hintText: 'e.g. IT, Development, Real Estate',
+                                prefixIcon: const Icon(Icons.category_outlined),
+                                enabled: !isSubmitting,
+                              ),
+                              const SizedBox(height: 16),
+                              if (isWide) ...[
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: HybridDropdownField(
+                                        controller: _priorityController,
+                                        options: defaultPrioritySuggestions,
+                                        labelText: 'Lead Priority',
+                                        prefixIcon: const Icon(
+                                          Icons.flag_outlined,
+                                        ),
+                                        enabled: !isSubmitting,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _estimatedValueController,
+                                        enabled: !isSubmitting,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Estimated Value / Budget',
+                                          prefixIcon: Icon(
+                                            Icons.payments_outlined,
+                                          ),
+                                          border: OutlineInputBorder(),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ] else ...[
+                                HybridDropdownField(
+                                  controller: _priorityController,
+                                  options: defaultPrioritySuggestions,
+                                  labelText: 'Lead Priority',
+                                  prefixIcon: const Icon(Icons.flag_outlined),
+                                  enabled: !isSubmitting,
+                                ),
+                                const SizedBox(height: 16),
+                                TextFormField(
+                                  controller: _estimatedValueController,
+                                  enabled: !isSubmitting,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Estimated Value / Budget',
+                                    prefixIcon: Icon(Icons.payments_outlined),
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 16),
+                              HybridDropdownField(
+                                controller: _requirementController,
+                                options: defaultRequirementSuggestions,
+                                labelText: 'Requirement / Product Interest',
+                                prefixIcon: const Icon(
+                                  Icons.shopping_bag_outlined,
+                                ),
+                                enabled: !isSubmitting,
+                              ),
+                              const SizedBox(height: 16),
+                              TextFormField(
+                                controller: _notesController,
+                                enabled: !isSubmitting,
+                                maxLines: 3,
+                                decoration: const InputDecoration(
+                                  labelText: 'Notes / Remarks',
+                                  prefixIcon: Icon(Icons.notes_outlined),
+                                  border: OutlineInputBorder(),
+                                  alignLabelWithHint: true,
+                                ),
+                              ),
                               const SizedBox(height: 28),
 
                               // Form Actions

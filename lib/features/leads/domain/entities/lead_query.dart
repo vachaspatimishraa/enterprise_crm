@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'lead_sort.dart';
 import 'lead_source.dart';
 import 'lead_status.dart';
@@ -6,6 +8,10 @@ class LeadQuery {
   final String? searchText;
   final LeadStatus? status;
   final LeadSource? source;
+  final Set<LeadSource>? sources;
+  final String? category;
+  final String? priority;
+  final String? state;
   final String? assignedUserId;
   final bool? isAssigned;
   final LeadSort? sort;
@@ -16,6 +22,10 @@ class LeadQuery {
     this.searchText,
     this.status,
     this.source,
+    this.sources,
+    this.category,
+    this.priority,
+    this.state,
     this.assignedUserId,
     this.isAssigned,
     this.sort,
@@ -29,6 +39,10 @@ class LeadQuery {
       (searchText == null || searchText!.trim().isEmpty) &&
       status == null &&
       source == null &&
+      (sources == null || sources!.isEmpty) &&
+      (category == null || category!.trim().isEmpty) &&
+      (priority == null || priority!.trim().isEmpty) &&
+      (state == null || state!.trim().isEmpty) &&
       assignedUserId == null &&
       isAssigned == null &&
       sort == null &&
@@ -38,6 +52,10 @@ class LeadQuery {
     String? searchText,
     LeadStatus? status,
     LeadSource? source,
+    Set<LeadSource>? sources,
+    String? category,
+    String? priority,
+    String? state,
     String? assignedUserId,
     bool? isAssigned,
     LeadSort? sort,
@@ -46,6 +64,10 @@ class LeadQuery {
     bool clearSearch = false,
     bool clearStatus = false,
     bool clearSource = false,
+    bool clearSources = false,
+    bool clearCategory = false,
+    bool clearPriority = false,
+    bool clearState = false,
     bool clearAssignedUser = false,
     bool clearIsAssigned = false,
     bool clearSort = false,
@@ -54,6 +76,10 @@ class LeadQuery {
       searchText: clearSearch ? null : (searchText ?? this.searchText),
       status: clearStatus ? null : (status ?? this.status),
       source: clearSource ? null : (source ?? this.source),
+      sources: clearSources ? null : (sources ?? this.sources),
+      category: clearCategory ? null : (category ?? this.category),
+      priority: clearPriority ? null : (priority ?? this.priority),
+      state: clearState ? null : (state ?? this.state),
       assignedUserId: clearAssignedUser
           ? null
           : (assignedUserId ?? this.assignedUserId),
@@ -72,6 +98,10 @@ class LeadQuery {
           searchText == other.searchText &&
           status == other.status &&
           source == other.source &&
+          setEquals(sources, other.sources) &&
+          category == other.category &&
+          priority == other.priority &&
+          state == other.state &&
           assignedUserId == other.assignedUserId &&
           isAssigned == other.isAssigned &&
           sort == other.sort &&
@@ -83,6 +113,10 @@ class LeadQuery {
     searchText,
     status,
     source,
+    sources == null ? null : Object.hashAllUnordered(sources!),
+    category,
+    priority,
+    state,
     assignedUserId,
     isAssigned,
     sort,
@@ -92,5 +126,5 @@ class LeadQuery {
 
   @override
   String toString() =>
-      'LeadQuery(search: $searchText, status: $status, source: $source, assignedUserId: $assignedUserId, isAssigned: $isAssigned, sort: $sort, page: $page)';
+      'LeadQuery(search: $searchText, status: $status, source: $source, sources: $sources, category: $category, priority: $priority, state: $state, assignedUserId: $assignedUserId, isAssigned: $isAssigned, sort: $sort, page: $page)';
 }

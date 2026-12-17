@@ -16,7 +16,10 @@ import 'package:enterprise_crm/features/leads/domain/entities/lead_source.dart';
 import 'package:enterprise_crm/features/leads/domain/entities/lead_summary.dart';
 import 'package:enterprise_crm/features/leads/domain/repositories/lead_repository.dart';
 import 'package:enterprise_crm/features/leads/presentation/bloc/lead_form_cubit.dart';
+import 'package:enterprise_crm/features/leads/data/repositories/mock_lead_repository.dart';
+import 'package:enterprise_crm/features/leads/presentation/utils/indian_states_and_districts.dart';
 import 'package:enterprise_crm/features/leads/presentation/screens/add_lead_screen.dart';
+import 'package:enterprise_crm/features/leads/presentation/screens/lead_details_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -163,8 +166,8 @@ void main() {
       expect(find.text('Phone Number'), findsOneWidget);
       expect(find.text('Email ID'), findsOneWidget);
       expect(find.text('Location Information'), findsOneWidget);
-      expect(find.text('City'), findsOneWidget);
-      expect(find.text('State'), findsOneWidget);
+      expect(find.text('District / City'), findsOneWidget);
+      expect(find.text('State / UT'), findsOneWidget);
       expect(find.text('Lead Source'), findsOneWidget);
       expect(find.text('Source'), findsOneWidget);
       expect(find.text('Manual Entry'), findsWidgets);
@@ -184,7 +187,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap Create Lead without typing anything
-        await tapVisible(tester, find.text('Create Lead'));
+        FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Create Lead'));
 
         // No form validation errors
         expect(find.text('Please enter'), findsNothing);
@@ -218,6 +223,8 @@ void main() {
         find.widgetWithText(TextFormField, 'Email ID'),
         'invalid-email-string',
       );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Create Lead'));
 
       expect(find.text('Enter a valid email address'), findsOneWidget);
@@ -228,6 +235,8 @@ void main() {
         find.widgetWithText(TextFormField, 'Email ID'),
         'valid@example.com',
       );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Create Lead'));
 
       expect(find.text('Enter a valid email address'), findsNothing);
@@ -262,14 +271,16 @@ void main() {
         '  rajesh@example.com  ',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'City'),
-        '  Mumbai  ',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'State'),
+        find.widgetWithText(TextFormField, 'State / UT'),
         '  Maharashtra  ',
       );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'District / City'),
+        '  Mumbai  ',
+      );
 
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Create Lead'));
 
       expect(repository.createLeadCallCount, 1);
@@ -309,6 +320,8 @@ void main() {
         'Meta User',
       );
 
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Create Lead'));
 
       expect(repository.createLeadCallCount, 1);
@@ -381,7 +394,9 @@ void main() {
           '+91 9000000000',
         );
 
-        await tapVisible(tester, find.text('Create Lead'));
+        FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Create Lead'));
 
         // Failure feedback displayed in banner
         expect(find.text('Creation failed on server'), findsWidgets);
@@ -392,7 +407,9 @@ void main() {
 
         // Fix failure condition and retry
         repository.shouldThrowOnCreate = false;
-        await tapVisible(tester, find.text('Create Lead'));
+        FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Create Lead'));
 
         expect(repository.createLeadCallCount, 2);
         expect(find.text('Lead created successfully'), findsOneWidget);
@@ -449,8 +466,8 @@ void main() {
       expect(find.text('Business Name'), findsOneWidget);
       expect(find.text('Phone Number'), findsOneWidget);
       expect(find.text('Email ID'), findsOneWidget);
-      expect(find.text('City'), findsOneWidget);
-      expect(find.text('State'), findsOneWidget);
+      expect(find.text('District / City'), findsOneWidget);
+      expect(find.text('State / UT'), findsOneWidget);
       expect(find.text('Lead Source'), findsOneWidget);
       expect(find.text('Source'), findsOneWidget);
       expect(find.text('Create Lead'), findsOneWidget);
@@ -488,6 +505,8 @@ void main() {
         find.widgetWithText(TextFormField, 'Phone Number'),
         '12345',
       );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Create Lead'));
 
       expect(
@@ -501,6 +520,8 @@ void main() {
         find.widgetWithText(TextFormField, 'Phone Number'),
         '98765abcde',
       );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Create Lead'));
 
       expect(
@@ -514,6 +535,8 @@ void main() {
         find.widgetWithText(TextFormField, 'Phone Number'),
         '9876543210',
       );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Create Lead'));
 
       expect(
@@ -537,11 +560,11 @@ void main() {
         'Aarav Patel',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'City'),
+        find.widgetWithText(TextFormField, 'District / City'),
         'Custom City Unlisted',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'State'),
+        find.widgetWithText(TextFormField, 'State / UT'),
         'Custom State Unlisted',
       );
       await tester.enterText(
@@ -549,6 +572,8 @@ void main() {
         'Partner Referral Channel',
       );
 
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Create Lead'));
 
       expect(repository.createLeadCallCount, 1);
@@ -577,6 +602,8 @@ void main() {
 
       expect(find.byKey(const Key('add_lead_source_badge')), findsOneWidget);
 
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Create Lead'));
       expect(repository.createLeadCallCount, 1);
       expect(repository.lastCreateInput!.draft.source, LeadSource.portal);
@@ -674,11 +701,100 @@ void main() {
         await tester.tap(find.text('Agent U1').last);
         await tester.pumpAndSettle();
 
-        await tapVisible(tester, find.text('Create Lead'));
+        FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Create Lead'));
 
         expect(repository.createLeadCallCount, 1);
         expect(repository.lastAssignedLeadId, equals('created-lead-123'));
         expect(repository.lastAssignedUserId, equals('u1'));
+      },
+    );
+  });
+
+  group('AddLeadScreen - Category, 28 States + 9 UTs, 75 UP Districts & Profile', () {
+    test('indianStatesAndUTs has 37 entries and Uttar Pradesh has 75 districts', () {
+      expect(indianStatesAndUTs.length, 37);
+      expect(districtsForState('Uttar Pradesh').length, 75);
+      expect(defaultLeadCategories, containsAll([
+        'IT',
+        'Development',
+        'Web',
+        'Digital Marketing',
+        'Business',
+        'Real Estate Buyer',
+        'Real Estate Rental',
+        'Other',
+      ]));
+    });
+
+    testWidgets(
+      'creating lead Lucky with category, UP district, priority, estimated value, and requirement displays all data in LeadDetailsScreen',
+      (tester) async {
+        final repo = MockLeadRepository();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AddLeadScreen(repository: repo),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Contact Person Name'),
+          'Lucky',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'State / UT'),
+          'Uttar Pradesh',
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'District / City'),
+          'Lucknow',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Category'),
+          'IT',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Lead Priority'),
+          'Hot',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Estimated Value / Budget'),
+          '₹1,50,000',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Requirement / Product Interest'),
+          'Web & Digital Marketing',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Notes / Remarks'),
+          'Call tomorrow morning',
+        );
+
+        FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Create Lead'));
+
+        final page = await repo.getLeads(const LeadQuery(searchText: 'Lucky'));
+        expect(page.items.length, 1);
+        final createdId = page.items.first.id;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: LeadDetailsScreen(leadId: createdId, repository: repo),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Lucky'), findsWidgets);
+        expect(find.text('Category & Requirements'), findsOneWidget);
+        expect(find.text('IT'), findsOneWidget);
+        expect(find.text('Hot'), findsWidgets);
+        expect(find.text('₹1,50,000'), findsOneWidget);
+        expect(find.text('Web & Digital Marketing'), findsOneWidget);
+        expect(find.text('Call tomorrow morning'), findsOneWidget);
       },
     );
   });

@@ -105,9 +105,10 @@ void main() {
         expect(find.text('City'), findsOneWidget);
         expect(find.text('State'), findsOneWidget);
         expect(find.text('Lead Source'), findsOneWidget);
+        expect(find.text('Category'), findsOneWidget);
 
-        // All 12 dropdowns exist and show 'Not mapped'
-        expect(find.text('Not mapped'), findsNWidgets(12));
+        // All 13 dropdowns exist and show 'Not mapped'
+        expect(find.text('Not mapped'), findsNWidgets(13));
 
         // Validation reminder
         expect(
@@ -182,7 +183,7 @@ void main() {
 
         // Phone is automatically reset to 'Not mapped', Email is now Column 2
         expect(find.text('Column 2 — Mobile Phone'), findsOneWidget);
-        expect(find.text('Not mapped'), findsNWidgets(11));
+        expect(find.text('Not mapped'), findsNWidgets(12));
       },
     );
 

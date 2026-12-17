@@ -51,6 +51,7 @@ class DefaultLeadExportSerializer implements LeadExportSerializer {
     'Assigned To',
     'Created At',
     'Updated At',
+    'Category',
   ];
 
   static const String csvMimeType = 'text/csv';
@@ -86,29 +87,30 @@ class DefaultLeadExportSerializer implements LeadExportSerializer {
 
   Uint8List _buildPdfDocument(List<Lead> leads) {
     final columns = <_PdfColumn>[
-      _PdfColumn('Name', 95.0, (l) => l.name ?? ''),
-      _PdfColumn('Phone', 70.0, (l) => l.phone ?? ''),
-      _PdfColumn('Email', 105.0, (l) => l.email ?? ''),
-      _PdfColumn('Business', 85.0, (l) => l.businessName ?? ''),
-      _PdfColumn('Status', 55.0, (l) => l.status?.value ?? ''),
+      _PdfColumn('Name', 85.0, (l) => l.name ?? ''),
+      _PdfColumn('Phone', 65.0, (l) => l.phone ?? ''),
+      _PdfColumn('Email', 95.0, (l) => l.email ?? ''),
+      _PdfColumn('Business', 75.0, (l) => l.businessName ?? ''),
+      _PdfColumn('Status', 50.0, (l) => l.status?.value ?? ''),
       _PdfColumn(
         'Source',
-        60.0,
+        55.0,
         (l) => (l.metadata?['source_detail'] != null &&
                 l.metadata!['source_detail']!.trim().isNotEmpty)
             ? l.metadata!['source_detail']!.trim()
             : l.source.displayName,
       ),
-      _PdfColumn('Priority', 45.0, (l) => l.metadata?['priority'] ?? ''),
+      _PdfColumn('Category', 55.0, (l) => l.metadata?['category'] ?? ''),
+      _PdfColumn('Priority', 42.0, (l) => l.metadata?['priority'] ?? ''),
       _PdfColumn(
         'Location',
-        65.0,
+        60.0,
         (l) => [
           l.city ?? l.metadata?['city'] ?? '',
           l.state ?? l.metadata?['state'] ?? '',
         ].where((s) => s.isNotEmpty).join(', '),
       ),
-      _PdfColumn('Requirement', 85.0, (l) => l.metadata?['requirement'] ?? ''),
+      _PdfColumn('Requirement', 80.0, (l) => l.metadata?['requirement'] ?? ''),
       _PdfColumn('Assigned', 65.0, (l) => l.assignedUserName ?? 'Unassigned'),
       _PdfColumn(
         'Created',
@@ -374,6 +376,7 @@ class DefaultLeadExportSerializer implements LeadExportSerializer {
       lead.assignedUserName ?? '',
       lead.createdAt?.toIso8601String() ?? '',
       lead.updatedAt?.toIso8601String() ?? '',
+      lead.metadata?['category'] ?? '',
     ];
   }
 }

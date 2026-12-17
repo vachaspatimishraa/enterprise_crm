@@ -89,6 +89,9 @@ class DefaultLeadImportExecutionRequestBuilder
         if (row.country != null && row.country!.trim().isNotEmpty) {
           metadata['country'] = row.country!.trim();
         }
+        if (row.category != null && row.category!.trim().isNotEmpty) {
+          metadata['category'] = row.category!.trim();
+        }
         if (row.priority != null && row.priority!.trim().isNotEmpty) {
           metadata['priority'] = row.priority!.trim();
         }

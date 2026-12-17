@@ -147,7 +147,7 @@ void main() {
         CrmUiDensity.compact,
       );
 
-      // Switch Language to Spanish
+      // Switch Language to Marathi
       await tester.ensureVisible(
         find.byKey(const Key('account_dialog_language_dropdown')),
       );
@@ -155,9 +155,9 @@ void main() {
         find.byKey(const Key('account_dialog_language_dropdown')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Español (ES)').last);
+      await tester.tap(find.text('मराठी (Marathi)').last);
       await tester.pumpAndSettle();
-      expect(LocaleController.instance.value.languageCode, 'es');
+      expect(LocaleController.instance.value.languageCode, 'mr');
     });
   });
 

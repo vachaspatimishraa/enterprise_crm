@@ -92,6 +92,7 @@ void main() {
         'Assigned To',
         'Created At',
         'Updated At',
+        'Category',
       ]);
     });
 
@@ -182,6 +183,7 @@ void main() {
           'Bob Agent',
           '2026-03-15T10:30:00.000Z',
           '2026-03-16T14:45:00.000Z',
+          '',
         ]);
       },
     );
@@ -247,6 +249,7 @@ void main() {
           '', // Assigned To
           '', // Created At
           '', // Updated At
+          '', // Category
         ]);
         // Verify no literal 'null', 'N/A', or '-' was serialized
         for (final cell in rows[1]) {
@@ -344,6 +347,7 @@ void main() {
         'Sarah Connor',
         '2026-01-10T12:00:00.000Z',
         '2026-01-12T16:30:00.000Z',
+        '',
       ]);
     });
 
@@ -391,6 +395,7 @@ void main() {
         '',
         '',
         'manual',
+        '',
         '',
         '',
         '',

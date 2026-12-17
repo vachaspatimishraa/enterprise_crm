@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/lead_query.dart';
 import '../../domain/entities/lead_source.dart';
+import '../utils/indian_states_and_districts.dart';
+import '../utils/lead_location_and_source_presets.dart';
 import '../bloc/lead_filter_cubit.dart';
 import '../bloc/lead_filter_state.dart';
 import '../utils/lead_display_formatters.dart';
@@ -65,6 +67,9 @@ class LeadFilterSheet extends StatefulWidget {
 
 class _LeadFilterSheetState extends State<LeadFilterSheet> {
   late LeadSource? _draftSource;
+  late String? _draftCategory;
+  late String? _draftPriority;
+  late String? _draftState;
   late bool? _draftIsAssigned;
   late String? _draftAssignedUserId;
 
@@ -72,6 +77,9 @@ class _LeadFilterSheetState extends State<LeadFilterSheet> {
   void initState() {
     super.initState();
     _draftSource = widget.initialQuery.source;
+    _draftCategory = widget.initialQuery.category;
+    _draftPriority = widget.initialQuery.priority;
+    _draftState = widget.initialQuery.state;
     _draftIsAssigned = widget.lockAssignmentToUnassigned
         ? false
         : widget.initialQuery.isAssigned;
@@ -125,6 +133,13 @@ class _LeadFilterSheetState extends State<LeadFilterSheet> {
     final updatedQuery = widget.initialQuery.copyWith(
       source: _draftSource,
       clearSource: _draftSource == null,
+      clearSources: _draftSource != null,
+      category: _draftCategory,
+      clearCategory: _draftCategory == null,
+      priority: _draftPriority,
+      clearPriority: _draftPriority == null,
+      state: _draftState,
+      clearState: _draftState == null,
       isAssigned: effectiveIsAssigned,
       clearIsAssigned: effectiveIsAssigned == null,
       assignedUserId: effectiveAssignedUserId,
@@ -139,6 +154,10 @@ class _LeadFilterSheetState extends State<LeadFilterSheet> {
   void _clear() {
     final clearedQuery = widget.initialQuery.copyWith(
       clearSource: true,
+      clearSources: true,
+      clearCategory: true,
+      clearPriority: true,
+      clearState: true,
       clearIsAssigned: !widget.lockAssignmentToUnassigned,
       isAssigned: widget.lockAssignmentToUnassigned ? false : null,
       clearAssignedUser: true,
@@ -406,6 +425,85 @@ class _LeadFilterSheetState extends State<LeadFilterSheet> {
               },
             ),
           ],
+          const SizedBox(height: 16),
+
+          // Category, Priority & State Section
+          Text(
+            'Category, Priority & Location',
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colorScheme.primary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String?>(
+            key: const Key('filter_category_dropdown'),
+            initialValue: defaultLeadCategories.contains(_draftCategory)
+                ? _draftCategory
+                : null,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Category',
+              isDense: true,
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('All Categories'),
+              ),
+              ...defaultLeadCategories.map(
+                (c) => DropdownMenuItem<String?>(value: c, child: Text(c)),
+              ),
+            ],
+            onChanged: (val) => setState(() => _draftCategory = val),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String?>(
+            key: const Key('filter_priority_dropdown'),
+            initialValue: defaultPrioritySuggestions.contains(_draftPriority)
+                ? _draftPriority
+                : null,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Priority',
+              isDense: true,
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('All Priorities'),
+              ),
+              ...defaultPrioritySuggestions.map(
+                (p) => DropdownMenuItem<String?>(value: p, child: Text(p)),
+              ),
+            ],
+            onChanged: (val) => setState(() => _draftPriority = val),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String?>(
+            key: const Key('filter_state_dropdown'),
+            initialValue: indianStatesAndUTs.contains(_draftState)
+                ? _draftState
+                : null,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'State / UT',
+              isDense: true,
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('All States / UTs'),
+              ),
+              ...indianStatesAndUTs.map(
+                (s) => DropdownMenuItem<String?>(value: s, child: Text(s)),
+              ),
+            ],
+            onChanged: (val) => setState(() => _draftState = val),
+          ),
           const SizedBox(height: 20),
 
           // Action Buttons

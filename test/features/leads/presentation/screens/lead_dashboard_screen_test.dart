@@ -36,6 +36,9 @@ class _FakeLeadRepository implements LeadRepository {
     }
     if (query.source != null) {
       filtered = filtered.where((l) => l.source == query.source).toList();
+    } else if (query.sources != null && query.sources!.isNotEmpty) {
+      filtered =
+          filtered.where((l) => query.sources!.contains(l.source)).toList();
     }
     if (query.assignedUserId != null) {
       filtered = filtered
@@ -232,10 +235,7 @@ void main() {
       expect(find.text('Assigned Leads'), findsOneWidget);
       expect(find.text('Unassigned Leads'), findsOneWidget);
       expect(find.text('Manual Leads'), findsOneWidget);
-      expect(find.text('Excel Leads'), findsOneWidget);
-      expect(find.text('CSV Leads'), findsOneWidget);
-      expect(find.text('Portal Leads'), findsOneWidget);
-      expect(find.text('Ad Funnels'), findsOneWidget);
+      expect(find.text('Imported Leads'), findsOneWidget);
 
       // Verify quick action buttons exist
       expect(find.text('View Leads'), findsNothing);
@@ -322,13 +322,13 @@ void main() {
       expect(addTapped, isTrue);
     });
 
-    testWidgets('tapping Portal Leads summary card navigates with portal source query', (
+    testWidgets('tapping Imported Leads button navigates with imported source query', (
       tester,
     ) async {
       LeadQuery? navigatedQuery;
       repository.leads = [
-        const Lead(id: '1', source: LeadSource.portal),
-        const Lead(id: '2', source: LeadSource.portal),
+        const Lead(id: '1', source: LeadSource.excel),
+        const Lead(id: '2', source: LeadSource.csv),
       ];
       final cubit = LeadDashboardCubit(repository);
       await cubit.loadDashboard();
@@ -341,42 +341,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final portalCard = find.byKey(const Key('dashboard_card_portal_leads'));
-      expect(portalCard, findsOneWidget);
-      await tester.ensureVisible(portalCard);
-      await tester.tap(portalCard);
+      final importedCard = find.byKey(const Key('dashboard_card_imported_leads'));
+      expect(importedCard, findsOneWidget);
+      await tester.ensureVisible(importedCard);
+      await tester.tap(importedCard);
       await tester.pumpAndSettle();
 
       expect(navigatedQuery, isNotNull);
-      expect(navigatedQuery!.source, equals(LeadSource.portal));
-    });
-
-    testWidgets('tapping Meta Leads summary card navigates with metaCampaign source query', (
-      tester,
-    ) async {
-      LeadQuery? navigatedQuery;
-      repository.leads = [
-        const Lead(id: '1', source: LeadSource.metaCampaign),
-      ];
-      final cubit = LeadDashboardCubit(repository);
-      await cubit.loadDashboard();
-
-      await tester.pumpWidget(
-        buildTestWidget(
-          cubit: cubit,
-          onNavigateToLeads: (q) => navigatedQuery = q,
-        ),
+      expect(
+        navigatedQuery!.sources,
+        equals(const {LeadSource.excel, LeadSource.csv}),
       );
-      await tester.pumpAndSettle();
-
-      final metaCard = find.byKey(const Key('dashboard_card_meta_leads'));
-      expect(metaCard, findsOneWidget);
-      await tester.ensureVisible(metaCard);
-      await tester.tap(metaCard);
-      await tester.pumpAndSettle();
-
-      expect(navigatedQuery, isNotNull);
-      expect(navigatedQuery!.source, equals(LeadSource.metaCampaign));
     });
 
     testWidgets('simulate inbound quick action is not rendered on dashboard', (
@@ -712,7 +687,7 @@ void main() {
       );
 
       testWidgets(
-        'tapping Excel Leads card navigates to LeadList with source = excel',
+        'tapping Imported Leads card navigates to LeadList with imported source',
         (tester) async {
           repository.leads = fixtureLeads;
           final cubit = LeadDashboardCubit(repository);
@@ -721,54 +696,21 @@ void main() {
           await tester.pumpWidget(buildTestWidget(cubit: cubit));
           await tester.pumpAndSettle();
 
-          final excelCard = find.byKey(const Key('dashboard_card_excel_leads'));
-          expect(excelCard, findsOneWidget);
-          await tester.tap(excelCard);
+          final importedCard = find.byKey(const Key('dashboard_card_imported_leads'));
+          expect(importedCard, findsOneWidget);
+          await tester.tap(importedCard);
           await tester.pumpAndSettle();
 
           expect(find.byType(LeadListScreen), findsOneWidget);
-          // Only Excel leads visible
           expect(find.text('Excel Assigned Lead'), findsOneWidget);
           expect(find.text('Excel Unassigned Lead'), findsOneWidget);
-          // Manual and CSV leads not visible
-          expect(find.text('Manual Assigned Lead'), findsNothing);
-          expect(find.text('CSV Assigned Lead'), findsNothing);
-
-          // Visible filter reflects Excel
-          expect(find.text('Excel'), findsWidgets);
-        },
-      );
-
-      testWidgets(
-        'tapping CSV Leads card navigates to LeadList with source = csv',
-        (tester) async {
-          repository.leads = fixtureLeads;
-          final cubit = LeadDashboardCubit(repository);
-          await cubit.loadDashboard();
-
-          await tester.pumpWidget(buildTestWidget(cubit: cubit));
-          await tester.pumpAndSettle();
-
-          final csvCard = find.byKey(const Key('dashboard_card_csv_leads'));
-          expect(csvCard, findsOneWidget);
-          await tester.tap(csvCard);
-          await tester.pumpAndSettle();
-
-          expect(find.byType(LeadListScreen), findsOneWidget);
-          // Only CSV leads visible
           expect(find.text('CSV Assigned Lead'), findsOneWidget);
-          expect(find.text('CSV Unassigned Lead'), findsOneWidget);
-          // Manual and Excel leads not visible
           expect(find.text('Manual Assigned Lead'), findsNothing);
-          expect(find.text('Excel Assigned Lead'), findsNothing);
-
-          // Visible filter reflects CSV
-          expect(find.text('CSV'), findsWidgets);
         },
       );
 
       testWidgets(
-        'onNavigateToLeads callback receives exact query for all six cards',
+        'onNavigateToLeads callback receives exact query for all five buttons',
         (tester) async {
           repository.leads = fixtureLeads;
           final cubit = LeadDashboardCubit(repository);
@@ -812,25 +754,20 @@ void main() {
             const LeadQuery(source: LeadSource.manual),
           );
 
-          // 5. Excel Leads
-          await tester.tap(find.byKey(const Key('dashboard_card_excel_leads')));
+          // 5. Imported Leads
+          await tester.tap(find.byKey(const Key('dashboard_card_imported_leads')));
           await tester.pumpAndSettle();
           expect(
             receivedQueries.last,
-            const LeadQuery(source: LeadSource.excel),
+            const LeadQuery(sources: {LeadSource.excel, LeadSource.csv}),
           );
 
-          // 6. CSV Leads
-          await tester.tap(find.byKey(const Key('dashboard_card_csv_leads')));
-          await tester.pumpAndSettle();
-          expect(receivedQueries.last, const LeadQuery(source: LeadSource.csv));
-
-          expect(receivedQueries.length, 6);
+          expect(receivedQueries.length, 5);
         },
       );
 
       testWidgets(
-        'search after navigating from Excel card filters within Excel leads and preserves source filter',
+        'search after navigating from Imported card filters within imported leads',
         (tester) async {
           repository.leads = fixtureLeads;
           final cubit = LeadDashboardCubit(repository);
@@ -839,8 +776,8 @@ void main() {
           await tester.pumpWidget(buildTestWidget(cubit: cubit));
           await tester.pumpAndSettle();
 
-          // Tap Excel Leads
-          await tester.tap(find.byKey(const Key('dashboard_card_excel_leads')));
+          // Tap Imported Leads
+          await tester.tap(find.byKey(const Key('dashboard_card_imported_leads')));
           await tester.pumpAndSettle();
 
           expect(find.byType(LeadListScreen), findsOneWidget);
@@ -876,8 +813,8 @@ void main() {
 
           final initialMetrics = (cubit.state as LeadDashboardLoaded).metrics;
 
-          // Navigate to CSV Leads
-          await tester.tap(find.byKey(const Key('dashboard_card_csv_leads')));
+          // Navigate to Imported Leads
+          await tester.tap(find.byKey(const Key('dashboard_card_imported_leads')));
           await tester.pumpAndSettle();
 
           expect(find.byType(LeadListScreen), findsOneWidget);
@@ -933,11 +870,7 @@ void main() {
               findsOneWidget,
             );
             expect(
-              find.byKey(const Key('dashboard_card_excel_leads')),
-              findsOneWidget,
-            );
-            expect(
-              find.byKey(const Key('dashboard_card_csv_leads')),
+              find.byKey(const Key('dashboard_card_imported_leads')),
               findsOneWidget,
             );
             expect(tester.takeException(), isNull);
@@ -946,7 +879,7 @@ void main() {
       );
 
       testWidgets(
-        'dark theme renders all six clickable summary cards cleanly',
+        'dark theme renders all five clickable segment buttons cleanly',
         (tester) async {
           repository.leads = fixtureLeads;
           final cubit = LeadDashboardCubit(repository);
@@ -977,11 +910,7 @@ void main() {
             findsOneWidget,
           );
           expect(
-            find.byKey(const Key('dashboard_card_excel_leads')),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(const Key('dashboard_card_csv_leads')),
+            find.byKey(const Key('dashboard_card_imported_leads')),
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);

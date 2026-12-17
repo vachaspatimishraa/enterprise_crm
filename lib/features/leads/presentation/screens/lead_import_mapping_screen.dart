@@ -404,6 +404,18 @@ class _LeadImportMappingView extends StatelessWidget {
 
                       _buildFieldMapping(
                         context: context,
+                        label: 'Category',
+                        fieldKey: const Key(
+                          'lead_import_field_category_dropdown',
+                        ),
+                        currentValue: mapping.categoryColumnIndex,
+                        columns: analysis.columns,
+                        onChanged: (colIndex) => cubit.mapCategoryTo(colIndex),
+                      ),
+                      const SizedBox(height: 16),
+
+                      _buildFieldMapping(
+                        context: context,
                         label: 'Priority',
                         fieldKey: const Key(
                           'lead_import_field_priority_dropdown',

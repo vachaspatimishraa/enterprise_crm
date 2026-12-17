@@ -7,6 +7,10 @@ class LeadActiveFilters extends StatelessWidget {
   final LeadQuery query;
   final List<LeadAssignee> assignees;
   final VoidCallback onRemoveSource;
+  final VoidCallback? onRemoveSources;
+  final VoidCallback? onRemoveCategory;
+  final VoidCallback? onRemovePriority;
+  final VoidCallback? onRemoveState;
   final VoidCallback onRemoveAssignment;
   final VoidCallback onRemoveAssignee;
   final VoidCallback onClearAll;
@@ -17,6 +21,10 @@ class LeadActiveFilters extends StatelessWidget {
     required this.query,
     this.assignees = const [],
     required this.onRemoveSource,
+    this.onRemoveSources,
+    this.onRemoveCategory,
+    this.onRemovePriority,
+    this.onRemoveState,
     required this.onRemoveAssignment,
     required this.onRemoveAssignee,
     required this.onClearAll,
@@ -26,10 +34,22 @@ class LeadActiveFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasSource = query.source != null;
+    final hasSources = query.sources != null && query.sources!.isNotEmpty;
+    final hasCategory =
+        query.category != null && query.category!.trim().isNotEmpty;
+    final hasPriority =
+        query.priority != null && query.priority!.trim().isNotEmpty;
+    final hasState = query.state != null && query.state!.trim().isNotEmpty;
     final hasAssignment = query.isAssigned != null;
     final hasAssignee = query.assignedUserId != null;
 
-    if (!hasSource && !hasAssignment && !hasAssignee) {
+    if (!hasSource &&
+        !hasSources &&
+        !hasCategory &&
+        !hasPriority &&
+        !hasState &&
+        !hasAssignment &&
+        !hasAssignee) {
       return const SizedBox.shrink();
     }
 
@@ -60,6 +80,44 @@ class LeadActiveFilters extends StatelessWidget {
               deleteIconColor: colorScheme.onSurfaceVariant,
               visualDensity: VisualDensity.compact,
             ),
+          if (hasSources)
+            InputChip(
+              key: const Key('active_filter_sources_chip'),
+              label: Text(
+                query.sources!.map(formatLeadSource).join(' + '),
+              ),
+              deleteIcon: const Icon(Icons.close, size: 16),
+              onDeleted: onRemoveSources,
+              deleteIconColor: colorScheme.onSurfaceVariant,
+              visualDensity: VisualDensity.compact,
+            ),
+          if (hasCategory)
+            InputChip(
+              key: const Key('active_filter_category_chip'),
+              label: Text('Category: ${query.category!}'),
+              deleteIcon: const Icon(Icons.close, size: 16),
+              onDeleted: onRemoveCategory,
+              deleteIconColor: colorScheme.onSurfaceVariant,
+              visualDensity: VisualDensity.compact,
+            ),
+          if (hasPriority)
+            InputChip(
+              key: const Key('active_filter_priority_chip'),
+              label: Text('Priority: ${query.priority!}'),
+              deleteIcon: const Icon(Icons.close, size: 16),
+              onDeleted: onRemovePriority,
+              deleteIconColor: colorScheme.onSurfaceVariant,
+              visualDensity: VisualDensity.compact,
+            ),
+          if (hasState)
+            InputChip(
+              key: const Key('active_filter_state_chip'),
+              label: Text('State: ${query.state!}'),
+              deleteIcon: const Icon(Icons.close, size: 16),
+              onDeleted: onRemoveState,
+              deleteIconColor: colorScheme.onSurfaceVariant,
+              visualDensity: VisualDensity.compact,
+            ),
           if (hasAssignment)
             InputChip(
               key: const Key('active_filter_assignment_chip'),
@@ -80,7 +138,13 @@ class LeadActiveFilters extends StatelessWidget {
               deleteIconColor: colorScheme.onSurfaceVariant,
               visualDensity: VisualDensity.compact,
             ),
-          if (!isAssignmentLocked || hasSource || hasAssignee)
+          if (!isAssignmentLocked ||
+              hasSource ||
+              hasSources ||
+              hasCategory ||
+              hasPriority ||
+              hasState ||
+              hasAssignee)
             InkWell(
               key: const Key('active_filters_clear_all'),
               onTap: onClearAll,

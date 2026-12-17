@@ -13,6 +13,7 @@ import '../../domain/policies/lead_access_policy.dart';
 import '../../domain/repositories/lead_repository.dart';
 import '../bloc/lead_form_cubit.dart';
 import '../bloc/lead_form_state.dart';
+import '../utils/indian_states_and_districts.dart';
 import '../utils/lead_display_formatters.dart';
 import '../utils/lead_field_validators.dart';
 import '../utils/lead_location_and_source_presets.dart';
@@ -127,6 +128,7 @@ class _AddLeadViewState extends State<_AddLeadView> {
   final _cityController = TextEditingController();
   final _stateController = TextEditingController();
   final _sourceController = TextEditingController(text: 'Manual Entry');
+  final _categoryController = TextEditingController();
   final _priorityController = TextEditingController();
   final _requirementController = TextEditingController();
   final _estimatedValueController = TextEditingController();
@@ -168,6 +170,7 @@ class _AddLeadViewState extends State<_AddLeadView> {
     _cityController.dispose();
     _stateController.dispose();
     _sourceController.dispose();
+    _categoryController.dispose();
     _priorityController.dispose();
     _requirementController.dispose();
     _estimatedValueController.dispose();
@@ -200,6 +203,7 @@ class _AddLeadViewState extends State<_AddLeadView> {
     final city = _cityController.text.trim();
     final stateVal = _stateController.text.trim();
     final sourceText = _sourceController.text.trim();
+    final categoryText = _categoryController.text.trim();
     final priorityText = _priorityController.text.trim();
     final requirementText = _requirementController.text.trim();
     final estimatedValueText = _estimatedValueController.text.trim();
@@ -214,6 +218,9 @@ class _AddLeadViewState extends State<_AddLeadView> {
         sourceText.toLowerCase() != resolvedSource.displayName.toLowerCase() &&
         sourceText.toLowerCase() != resolvedSource.name.toLowerCase()) {
       metadata['source_detail'] = sourceText;
+    }
+    if (categoryText.isNotEmpty) {
+      metadata['category'] = categoryText;
     }
     if (priorityText.isNotEmpty) {
       metadata['priority'] = priorityText;
@@ -515,18 +522,18 @@ class _AddLeadViewState extends State<_AddLeadView> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(
-                                      child: _buildCityField(isSubmitting),
+                                      child: _buildStateField(isSubmitting),
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(
-                                      child: _buildStateField(isSubmitting),
+                                      child: _buildCityField(isSubmitting),
                                     ),
                                   ],
                                 ),
                               ] else ...[
-                                _buildCityField(isSubmitting),
-                                const SizedBox(height: 16),
                                 _buildStateField(isSubmitting),
+                                const SizedBox(height: 16),
+                                _buildCityField(isSubmitting),
                               ],
                               const SizedBox(height: 20),
 
@@ -551,6 +558,8 @@ class _AddLeadViewState extends State<_AddLeadView> {
                                 ),
                               ),
                               const SizedBox(height: 12),
+                              _buildCategoryField(isSubmitting),
+                              const SizedBox(height: 16),
                               if (isWide) ...[
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -742,12 +751,17 @@ class _AddLeadViewState extends State<_AddLeadView> {
   }
 
   Widget _buildCityField(bool isSubmitting) {
+    final stateDistricts = districtsForState(_stateController.text);
+    final options =
+        stateDistricts.isNotEmpty ? stateDistricts : defaultCitySuggestions;
     return HybridDropdownField(
       fieldKey: const Key('add_lead_city_field'),
       controller: _cityController,
-      options: defaultCitySuggestions,
-      labelText: 'City',
-      hintText: 'e.g. Mumbai or type custom',
+      options: options,
+      labelText: 'District / City',
+      hintText: _stateController.text.trim().isEmpty
+          ? 'Select state first or type district'
+          : 'Select district in ${_stateController.text.trim()}',
       prefixIcon: const Icon(Icons.location_city_outlined),
       enabled: !isSubmitting,
       textInputAction: TextInputAction.next,
@@ -759,13 +773,40 @@ class _AddLeadViewState extends State<_AddLeadView> {
     return HybridDropdownField(
       fieldKey: const Key('add_lead_state_field'),
       controller: _stateController,
-      options: defaultStateSuggestions,
-      labelText: 'State',
-      hintText: 'e.g. Maharashtra or type custom',
+      options: indianStatesAndUTs,
+      labelText: 'State / UT',
+      hintText: 'e.g. Uttar Pradesh, Maharashtra',
       prefixIcon: const Icon(Icons.map_outlined),
       enabled: !isSubmitting,
       textInputAction: TextInputAction.next,
       keyboardType: TextInputType.text,
+      onChanged: (newState) {
+        final nextDistricts = districtsForState(newState);
+        setState(() {
+          if (nextDistricts.isNotEmpty &&
+              _cityController.text.trim().isNotEmpty &&
+              !nextDistricts.any(
+                (d) =>
+                    d.toLowerCase() ==
+                    _cityController.text.trim().toLowerCase(),
+              )) {
+            _cityController.clear();
+          }
+        });
+      },
+    );
+  }
+
+  Widget _buildCategoryField(bool isSubmitting) {
+    return HybridDropdownField(
+      fieldKey: const Key('add_lead_category_field'),
+      controller: _categoryController,
+      options: defaultLeadCategories,
+      labelText: 'Category',
+      hintText: 'e.g. IT, Development, Real Estate Buyer',
+      prefixIcon: const Icon(Icons.category_outlined),
+      enabled: !isSubmitting,
+      textInputAction: TextInputAction.next,
     );
   }
 

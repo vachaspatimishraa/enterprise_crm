@@ -646,15 +646,83 @@ class _LeadDetailsViewState extends State<_LeadDetailsView> {
           ],
         );
 
-        final hasMetadata =
-            lead.metadata != null && lead.metadata!.isNotEmpty;
+        final meta = lead.metadata ?? const <String, String>{};
+        final categoryVal = meta['category']?.trim() ?? '';
+        final priorityVal = meta['priority']?.trim() ?? '';
+        final estimatedVal =
+            (meta['estimated_value'] ?? meta['estimatedValue'])?.trim() ?? '';
+        final requirementVal = meta['requirement']?.trim() ?? '';
+        final notesVal = meta['notes']?.trim() ?? '';
+
+        final hasRequirements =
+            categoryVal.isNotEmpty ||
+            priorityVal.isNotEmpty ||
+            estimatedVal.isNotEmpty ||
+            requirementVal.isNotEmpty ||
+            notesVal.isNotEmpty;
+
+        final requirementsSection = hasRequirements
+            ? _DetailSection(
+                title: 'Category & Requirements',
+                icon: Icons.assignment_outlined,
+                children: [
+                  if (categoryVal.isNotEmpty)
+                    _DetailRow(
+                      label: 'Category',
+                      value: categoryVal,
+                      icon: Icons.category_outlined,
+                    ),
+                  if (priorityVal.isNotEmpty)
+                    _DetailRow(
+                      label: 'Lead Priority',
+                      value: priorityVal,
+                      icon: Icons.flag_outlined,
+                    ),
+                  if (estimatedVal.isNotEmpty)
+                    _DetailRow(
+                      label: 'Estimated Value / Budget',
+                      value: estimatedVal,
+                      icon: Icons.payments_outlined,
+                    ),
+                  if (requirementVal.isNotEmpty)
+                    _DetailRow(
+                      label: 'Requirement / Interest',
+                      value: requirementVal,
+                      icon: Icons.shopping_bag_outlined,
+                    ),
+                  if (notesVal.isNotEmpty)
+                    _DetailRow(
+                      label: 'Notes / Remarks',
+                      value: notesVal,
+                      icon: Icons.notes_outlined,
+                    ),
+                ],
+              )
+            : null;
+
+        const qualificationKeys = {
+          'category',
+          'priority',
+          'estimated_value',
+          'estimatedValue',
+          'requirement',
+          'notes',
+        };
+        final remainingMetadata = Map<String, String>.fromEntries(
+          meta.entries.where(
+            (e) =>
+                !qualificationKeys.contains(e.key) &&
+                e.value.trim().isNotEmpty,
+          ),
+        );
+        final hasMetadata = remainingMetadata.isNotEmpty;
         final metadataSection = hasMetadata
             ? _DetailSection(
                 title: 'Attribution & Ingestion Details',
                 icon: lead.source == LeadSource.metaCampaign
                     ? Icons.campaign_outlined
                     : Icons.hub_outlined,
-                children: _buildMetadataRows(lead.metadata!),
+                children: _buildMetadataRows(remainingMetadata),
               )
             : null;
 
@@ -741,6 +809,10 @@ class _LeadDetailsViewState extends State<_LeadDetailsView> {
                 basicSection,
                 const SizedBox(height: 16),
                 contactSection,
+                if (requirementsSection != null) ...[
+                  const SizedBox(height: 16),
+                  requirementsSection,
+                ],
                 if (metadataSection != null) ...[
                   const SizedBox(height: 16),
                   metadataSection,
@@ -788,6 +860,10 @@ class _LeadDetailsViewState extends State<_LeadDetailsView> {
                         basicSection,
                         const SizedBox(height: 16),
                         contactSection,
+                        if (requirementsSection != null) ...[
+                          const SizedBox(height: 16),
+                          requirementsSection,
+                        ],
                         if (metadataSection != null) ...[
                           const SizedBox(height: 16),
                           metadataSection,
@@ -858,6 +934,7 @@ class _LeadDetailsViewState extends State<_LeadDetailsView> {
       'created_time': 'Meta Ingestion Time',
       'source_detail': 'Source Detail',
       'sourceDetail': 'Source Detail',
+      'category': 'Category',
       'priority': 'Lead Priority',
       'requirement': 'Requirement / Interest',
       'estimated_value': 'Estimated Value / Budget',
@@ -923,6 +1000,8 @@ class _LeadDetailsViewState extends State<_LeadDetailsView> {
         return Icons.payments_outlined;
       case 'priority':
         return Icons.flag_outlined;
+      case 'category':
+        return Icons.category_outlined;
       case 'sourcedetail':
         return Icons.explore_outlined;
       case 'country':

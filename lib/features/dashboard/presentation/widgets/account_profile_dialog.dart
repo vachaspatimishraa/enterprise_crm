@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/localization/crm_localizations.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/theme/theme_mode_controller.dart';
 import '../../../auth/domain/entities/current_user.dart';
@@ -62,9 +63,13 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
 
   static const _languageLabels = <String, String>{
     'en': 'English (EN)',
-    'es': 'Español (ES)',
-    'hi': 'हिन्दी (HI)',
-    'de': 'Deutsch (DE)',
+    'hi': 'हिन्दी (Hindi)',
+    'mr': 'मराठी (Marathi)',
+    'ta': 'தமிழ் (Tamil)',
+    'te': 'తెలుగు (Telugu)',
+    'bn': 'বাংলা (Bengali)',
+    'gu': 'ગુજરાતી (Gujarati)',
+    'kn': 'ಕನ್ನಡ (Kannada)',
   };
 
   @override
@@ -333,7 +338,7 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Brand Theme',
+                              CrmLocalizations.of(context).secondaryColor,
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w600,
@@ -415,7 +420,7 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Language',
+                                  CrmLocalizations.of(context).language,
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,
@@ -423,31 +428,36 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                                 ),
                               ],
                             ),
-                            DropdownButton<String>(
-                              key: const Key('account_dialog_language_dropdown'),
-                              value: _languageLabels
-                                      .containsKey(locale.languageCode)
-                                  ? locale.languageCode
-                                  : 'en',
-                              isDense: true,
-                              underline: const SizedBox.shrink(),
-                              items: _languageLabels.entries
-                                  .map(
-                                    (entry) => DropdownMenuItem<String>(
-                                      value: entry.key,
-                                      child: Text(
-                                        entry.value,
-                                        style: theme.textTheme.bodySmall,
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 160),
+                              child: DropdownButton<String>(
+                                key: const Key('account_dialog_language_dropdown'),
+                                isExpanded: true,
+                                value: _languageLabels
+                                        .containsKey(locale.languageCode)
+                                    ? locale.languageCode
+                                    : 'en',
+                                isDense: true,
+                                underline: const SizedBox.shrink(),
+                                items: _languageLabels.entries
+                                    .map(
+                                      (entry) => DropdownMenuItem<String>(
+                                        value: entry.key,
+                                        child: Text(
+                                          entry.value,
+                                          style: theme.textTheme.bodySmall,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (code) {
-                                if (code != null) {
-                                  LocaleController.instance
-                                      .setLanguageCode(code);
-                                }
-                              },
+                                    )
+                                    .toList(),
+                                onChanged: (code) {
+                                  if (code != null) {
+                                    LocaleController.instance
+                                        .setLanguageCode(code);
+                                  }
+                                },
+                              ),
                             ),
                           ],
                         );

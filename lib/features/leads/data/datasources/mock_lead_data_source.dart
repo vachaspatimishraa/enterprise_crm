@@ -146,17 +146,32 @@ class MockLeadDataSource {
   List<Lead> _resolveMatchingLeads(LeadQuery query) {
     var filtered = List<Lead>.from(_leads);
 
-    // 1. Search (case-insensitive across name, phone, email)
+    // 1. Search (case-insensitive across name, business, phone, email, location, category)
     if (query.searchText != null && query.searchText!.trim().isNotEmpty) {
       final searchLower = query.searchText!.trim().toLowerCase();
       filtered = filtered.where((lead) {
         final nameMatch =
             lead.name?.toLowerCase().contains(searchLower) ?? false;
+        final businessMatch =
+            lead.businessName?.toLowerCase().contains(searchLower) ?? false;
         final phoneMatch =
             lead.phone?.toLowerCase().contains(searchLower) ?? false;
         final emailMatch =
             lead.email?.toLowerCase().contains(searchLower) ?? false;
-        return nameMatch || phoneMatch || emailMatch;
+        final cityMatch =
+            lead.city?.toLowerCase().contains(searchLower) ?? false;
+        final stateMatch =
+            lead.state?.toLowerCase().contains(searchLower) ?? false;
+        final categoryMatch =
+            lead.metadata?['category']?.toLowerCase().contains(searchLower) ??
+            false;
+        return nameMatch ||
+            businessMatch ||
+            phoneMatch ||
+            emailMatch ||
+            cityMatch ||
+            stateMatch ||
+            categoryMatch;
       }).toList();
     }
 
@@ -167,6 +182,41 @@ class MockLeadDataSource {
 
     if (query.source != null) {
       filtered = filtered.where((lead) => lead.source == query.source).toList();
+    } else if (query.sources != null && query.sources!.isNotEmpty) {
+      filtered = filtered
+          .where((lead) => query.sources!.contains(lead.source))
+          .toList();
+    }
+
+    if (query.category != null && query.category!.trim().isNotEmpty) {
+      final catLower = query.category!.trim().toLowerCase();
+      filtered = filtered
+          .where(
+            (lead) =>
+                (lead.metadata?['category']?.trim().toLowerCase() ?? '') ==
+                catLower,
+          )
+          .toList();
+    }
+
+    if (query.priority != null && query.priority!.trim().isNotEmpty) {
+      final prioLower = query.priority!.trim().toLowerCase();
+      filtered = filtered
+          .where(
+            (lead) =>
+                (lead.metadata?['priority']?.trim().toLowerCase() ?? '') ==
+                prioLower,
+          )
+          .toList();
+    }
+
+    if (query.state != null && query.state!.trim().isNotEmpty) {
+      final stateLower = query.state!.trim().toLowerCase();
+      filtered = filtered
+          .where(
+            (lead) => (lead.state?.trim().toLowerCase() ?? '') == stateLower,
+          )
+          .toList();
     }
 
     if (query.assignedUserId != null) {
@@ -443,6 +493,7 @@ class MockLeadDataSource {
       state: input.draft.state ?? existing.state,
       status: input.draft.status ?? existing.status,
       source: input.draft.source ?? existing.source,
+      metadata: input.draft.metadata ?? existing.metadata,
       updatedAt: DateTime.now(),
     );
 

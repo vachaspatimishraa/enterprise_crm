@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/theme/theme_mode_controller.dart';
+import '../../../../core/localization/crm_localizations.dart';
 import '../../../approvals/domain/repositories/approval_repository.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
@@ -23,6 +23,7 @@ class CrmAppHeader extends StatelessWidget {
   final NotificationCubit? notificationCubit;
   final ApprovalRepository? approvalRepository;
   final VoidCallback? onOpenCommandPalette;
+  final Widget? leading;
 
   const CrmAppHeader({
     super.key,
@@ -33,6 +34,7 @@ class CrmAppHeader extends StatelessWidget {
     this.notificationCubit,
     this.approvalRepository,
     this.onOpenCommandPalette,
+    this.leading,
   });
 
   T? _tryRead<T>(BuildContext context) {
@@ -68,6 +70,7 @@ class CrmAppHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = CrmLocalizations.of(context);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -87,6 +90,10 @@ class CrmAppHeader extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: 8),
+              ],
               if (onOpenCommandPalette != null) ...[
                 if (showSearchPill)
                   InkWell(
@@ -117,7 +124,7 @@ class CrmAppHeader extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Quick Search...',
+                            l10n.searchPlaceholder,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -179,71 +186,6 @@ class CrmAppHeader extends StatelessWidget {
                     approvalRepository: approvalRepository,
                   ),
                 ),
-
-              // System / Light / Dark Theme Selector
-              ValueListenableBuilder<ThemeMode>(
-                valueListenable: ThemeModeController.instance,
-                builder: (context, mode, _) {
-                  final iconData = switch (mode) {
-                    ThemeMode.system => Icons.brightness_auto_outlined,
-                    ThemeMode.light => Icons.light_mode_outlined,
-                    ThemeMode.dark => Icons.dark_mode_outlined,
-                  };
-                  final tooltipText = switch (mode) {
-                    ThemeMode.system =>
-                      'Theme: System (${theme.brightness == Brightness.dark ? 'Dark' : 'Light'})',
-                    ThemeMode.light => 'Theme: Light',
-                    ThemeMode.dark => 'Theme: Dark',
-                  };
-                  return PopupMenuButton<ThemeMode>(
-                    key: const Key('home_theme_toggle_button'),
-                    tooltip: tooltipText,
-                    initialValue: mode,
-                    onSelected: ThemeModeController.instance.setThemeMode,
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: ThemeMode.system,
-                        child: Row(
-                          children: [
-                            Icon(Icons.brightness_auto_outlined, size: 18),
-                            SizedBox(width: 8),
-                            Text('System (Auto)'),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: ThemeMode.light,
-                        child: Row(
-                          children: [
-                            Icon(Icons.light_mode_outlined, size: 18),
-                            SizedBox(width: 8),
-                            Text('Light'),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: ThemeMode.dark,
-                        child: Row(
-                          children: [
-                            Icon(Icons.dark_mode_outlined, size: 18),
-                            SizedBox(width: 8),
-                            Text('Dark'),
-                          ],
-                        ),
-                      ),
-                    ],
-                    child: Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: Icon(
-                        iconData,
-                        size: 20,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(width: 4),
 
               // Top Right Corner: Account Avatar
               Tooltip(

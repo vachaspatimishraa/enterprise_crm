@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/localization/crm_localizations.dart';
 import '../../data/services/lead_export_file_saver.dart';
 import '../../domain/entities/lead_query.dart';
 import '../../domain/entities/lead_source.dart';
@@ -9,7 +10,6 @@ import '../bloc/lead_dashboard_state.dart';
 import '../services/lead_import_file_picker.dart';
 import '../widgets/lead_export_dialog.dart';
 import '../widgets/lead_quick_action.dart';
-import '../widgets/lead_summary_card.dart';
 import 'lead_import_workflow_screen.dart';
 import 'lead_list_screen.dart';
 
@@ -239,10 +239,11 @@ class _LeadDashboardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = CrmLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lead Management'),
+        title: Text(l10n.leadManagement),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -400,22 +401,19 @@ class _LeadDashboardView extends StatelessWidget {
   ) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 600;
-        final isTablet =
-            constraints.maxWidth >= 600 && constraints.maxWidth < 800;
-        final columns = isMobile
-            ? 2
-            : isTablet
-            ? 3
-            : 4;
-        final childAspectRatio = constraints.maxWidth < 360
-            ? 1.15
-            : isMobile
-            ? 1.3
-            : isTablet
-            ? 1.35
-            : 1.5;
+        final maxWidth = constraints.maxWidth - 32;
+        final columns = maxWidth < 520
+            ? 1
+            : maxWidth < 860
+                ? 2
+                : maxWidth < 1180
+                    ? 3
+                    : 5;
+        const spacing = 12.0;
+        final tileWidth = (maxWidth - spacing * (columns - 1)) / columns;
+        final importedCount = metrics.excelLeads + metrics.csvLeads;
 
+        final l10n = CrmLocalizations.of(context);
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -423,7 +421,7 @@ class _LeadDashboardView extends StatelessWidget {
             children: [
               // Header
               Text(
-                'Overview & Summary',
+                l10n.overviewAndSummary,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurface,
@@ -438,98 +436,83 @@ class _LeadDashboardView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Summary Cards Grid
-              GridView.count(
-                crossAxisCount: columns,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: childAspectRatio,
+              // 5 Redesigned Lead Segment Buttons
+              Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
                 children: [
-                  LeadSummaryCard(
-                    key: const Key('dashboard_card_total_leads'),
-                    title: 'Total Leads',
-                    count: metrics.totalLeads,
-                    icon: Icons.people_alt_outlined,
-                    accentColor: theme.colorScheme.primary,
-                    onTap: () => _openLeadList(context, const LeadQuery()),
-                  ),
-                  LeadSummaryCard(
-                    key: const Key('dashboard_card_assigned_leads'),
-                    title: 'Assigned Leads',
-                    count: metrics.assignedLeads,
-                    icon: Icons.assignment_ind_outlined,
-                    accentColor: Colors.teal,
-                    onTap: () => _openLeadList(
-                      context,
-                      const LeadQuery(isAssigned: true),
+                  SizedBox(
+                    width: tileWidth,
+                    child: _LeadSegmentButton(
+                      key: const Key('dashboard_card_total_leads'),
+                      title: l10n.totalLeads,
+                      subtitle: 'All active records',
+                      count: metrics.totalLeads,
+                      icon: Icons.people_alt_outlined,
+                      accentColor: theme.colorScheme.secondary,
+                      onTap: () => _openLeadList(context, const LeadQuery()),
                     ),
                   ),
-                  LeadSummaryCard(
-                    key: const Key('dashboard_card_unassigned_leads'),
-                    title: 'Unassigned Leads',
-                    count: metrics.unassignedLeads,
-                    icon: Icons.person_add_disabled_outlined,
-                    accentColor: Colors.deepOrange,
-                    onTap: () => _openLeadList(
-                      context,
-                      const LeadQuery(isAssigned: false),
+                  SizedBox(
+                    width: tileWidth,
+                    child: _LeadSegmentButton(
+                      key: const Key('dashboard_card_assigned_leads'),
+                      title: l10n.assignedLeads,
+                      subtitle: 'Owned by team',
+                      count: metrics.assignedLeads,
+                      icon: Icons.assignment_ind_outlined,
+                      accentColor: Colors.teal,
+                      onTap: () => _openLeadList(
+                        context,
+                        const LeadQuery(isAssigned: true),
+                      ),
                     ),
                   ),
-                  LeadSummaryCard(
-                    key: const Key('dashboard_card_manual_leads'),
-                    title: 'Manual Leads',
-                    count: metrics.manualLeads,
-                    icon: Icons.edit_note_outlined,
-                    accentColor: Colors.purple,
-                    onTap: () => _openLeadList(
-                      context,
-                      const LeadQuery(source: LeadSource.manual),
+                  SizedBox(
+                    width: tileWidth,
+                    child: _LeadSegmentButton(
+                      key: const Key('dashboard_card_unassigned_leads'),
+                      title: l10n.unassignedLeads,
+                      subtitle: 'Awaiting owner',
+                      count: metrics.unassignedLeads,
+                      icon: Icons.person_add_disabled_outlined,
+                      accentColor: Colors.deepOrange,
+                      onTap: () => _openLeadList(
+                        context,
+                        const LeadQuery(isAssigned: false),
+                      ),
                     ),
                   ),
-                  LeadSummaryCard(
-                    key: const Key('dashboard_card_excel_leads'),
-                    title: 'Excel Leads',
-                    count: metrics.excelLeads,
-                    icon: Icons.table_chart_outlined,
-                    accentColor: Colors.green,
-                    onTap: () => _openLeadList(
-                      context,
-                      const LeadQuery(source: LeadSource.excel),
+                  SizedBox(
+                    width: tileWidth,
+                    child: _LeadSegmentButton(
+                      key: const Key('dashboard_card_manual_leads'),
+                      title: l10n.manualLeads,
+                      subtitle: 'Created directly',
+                      count: metrics.manualLeads,
+                      icon: Icons.edit_note_outlined,
+                      accentColor: Colors.purple,
+                      onTap: () => _openLeadList(
+                        context,
+                        const LeadQuery(source: LeadSource.manual),
+                      ),
                     ),
                   ),
-                  LeadSummaryCard(
-                    key: const Key('dashboard_card_csv_leads'),
-                    title: 'CSV Leads',
-                    count: metrics.csvLeads,
-                    icon: Icons.insert_drive_file_outlined,
-                    accentColor: Colors.blue,
-                    onTap: () => _openLeadList(
-                      context,
-                      const LeadQuery(source: LeadSource.csv),
-                    ),
-                  ),
-                  LeadSummaryCard(
-                    key: const Key('dashboard_card_portal_leads'),
-                    title: 'Portal Leads',
-                    count: metrics.portalLeads,
-                    icon: Icons.language_outlined,
-                    accentColor: Colors.teal,
-                    onTap: () => _openLeadList(
-                      context,
-                      const LeadQuery(source: LeadSource.portal),
-                    ),
-                  ),
-                  LeadSummaryCard(
-                    key: const Key('dashboard_card_meta_leads'),
-                    title: 'Ad Funnels',
-                    count: metrics.metaCampaignLeads,
-                    icon: Icons.campaign_outlined,
-                    accentColor: Colors.indigo,
-                    onTap: () => _openLeadList(
-                      context,
-                      const LeadQuery(source: LeadSource.metaCampaign),
+                  SizedBox(
+                    width: tileWidth,
+                    child: _LeadSegmentButton(
+                      key: const Key('dashboard_card_imported_leads'),
+                      title: l10n.importedLeads,
+                      subtitle: 'Excel & CSV uploads',
+                      count: importedCount,
+                      icon: Icons.upload_file_outlined,
+                      accentColor: Colors.blue,
+                      onTap: () => _openLeadList(
+                        context,
+                        const LeadQuery(
+                          sources: {LeadSource.excel, LeadSource.csv},
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -544,47 +527,82 @@ class _LeadDashboardView extends StatelessWidget {
 
               // Quick Actions
               Text(
-                'Quick Actions',
+                l10n.quickActions,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  LeadQuickAction(
-                    key: const Key('quick_action_add_lead'),
-                    label: 'Add Lead',
-                    icon: Icons.add_outlined,
-                    onPressed:
-                        onAddLead ?? () => _showComingSoon(context, 'Add Lead'),
-                  ),
-                  LeadQuickAction(
-                    key: const Key('quick_action_import_leads'),
-                    label: 'Import Leads',
-                    icon: Icons.upload_file_outlined,
-                    onPressed:
-                        onImportLeads ?? () => _openImportWorkflow(context),
-                  ),
-                  LeadQuickAction(
-                    key: const Key('quick_action_distribute_leads'),
-                    label: 'Distribute Leads',
-                    icon: Icons.alt_route_outlined,
-                    onPressed:
-                        onDistributeLeads ??
-                        () => _openDistributeLeads(context),
-                  ),
-                  LeadQuickAction(
-                    key: const Key('quick_action_export_leads'),
-                    label: 'Export Leads',
-                    icon: Icons.download_outlined,
-                    onPressed:
-                        onExportLeads ?? () => _openExportDialog(context),
-                  ),
-                ],
+              Builder(
+                builder: (context) {
+                  final actionColumns = maxWidth < 520
+                      ? 1
+                      : maxWidth < 960
+                          ? 2
+                          : 4;
+                  final actionWidth =
+                      (maxWidth - spacing * (actionColumns - 1)) /
+                          actionColumns;
+                  return Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      SizedBox(
+                        width: actionWidth,
+                        child: LeadQuickAction(
+                          key: const Key('quick_action_add_lead'),
+                          label: l10n.addLead,
+                          subtitle: 'Create a single entry',
+                          icon: Icons.add_rounded,
+                          isPrimary: true,
+                          onPressed:
+                              onAddLead ??
+                              () => _showComingSoon(context, 'Add Lead'),
+                        ),
+                      ),
+                      SizedBox(
+                        width: actionWidth,
+                        child: LeadQuickAction(
+                          key: const Key('quick_action_import_leads'),
+                          label: l10n.importLeads,
+                          subtitle: 'Upload Excel or CSV',
+                          icon: Icons.upload_file_outlined,
+                          accentColor: Colors.blue,
+                          onPressed:
+                              onImportLeads ??
+                              () => _openImportWorkflow(context),
+                        ),
+                      ),
+                      SizedBox(
+                        width: actionWidth,
+                        child: LeadQuickAction(
+                          key: const Key('quick_action_distribute_leads'),
+                          label: l10n.distributeLeads,
+                          subtitle: 'Assign to team members',
+                          icon: Icons.alt_route_outlined,
+                          accentColor: Colors.teal,
+                          onPressed:
+                              onDistributeLeads ??
+                              () => _openDistributeLeads(context),
+                        ),
+                      ),
+                      SizedBox(
+                        width: actionWidth,
+                        child: LeadQuickAction(
+                          key: const Key('quick_action_export_leads'),
+                          label: l10n.exportLeads,
+                          subtitle: 'Download CSV / Excel / PDF',
+                          icon: Icons.download_outlined,
+                          accentColor: Colors.purple,
+                          onPressed:
+                              onExportLeads ??
+                              () => _openExportDialog(context),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -689,6 +707,109 @@ class _LeadCoverageCard extends StatelessWidget {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LeadSegmentButton extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final int count;
+  final IconData icon;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  const _LeadSegmentButton({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.count,
+    required this.icon,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Material(
+      color: colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.75),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: accentColor,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 20, color: accentColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$count',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        height: 1.05,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      title,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+              ),
+            ],
+          ),
         ),
       ),
     );

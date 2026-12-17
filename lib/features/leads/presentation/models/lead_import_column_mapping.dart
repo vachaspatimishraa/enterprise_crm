@@ -10,6 +10,7 @@ enum LeadImportTargetField {
   state,
   country,
   source,
+  category,
   priority,
   requirement,
   estimatedValue,
@@ -29,6 +30,7 @@ class LeadImportColumnMapping {
     this.stateColumnIndex,
     this.countryColumnIndex,
     this.sourceColumnIndex,
+    this.categoryColumnIndex,
     this.priorityColumnIndex,
     this.requirementColumnIndex,
     this.estimatedValueColumnIndex,
@@ -46,6 +48,7 @@ class LeadImportColumnMapping {
   final int? stateColumnIndex;
   final int? countryColumnIndex;
   final int? sourceColumnIndex;
+  final int? categoryColumnIndex;
   final int? priorityColumnIndex;
   final int? requirementColumnIndex;
   final int? estimatedValueColumnIndex;
@@ -62,6 +65,7 @@ class LeadImportColumnMapping {
       stateColumnIndex != null ||
       countryColumnIndex != null ||
       sourceColumnIndex != null ||
+      categoryColumnIndex != null ||
       priorityColumnIndex != null ||
       requirementColumnIndex != null ||
       estimatedValueColumnIndex != null ||
@@ -77,6 +81,7 @@ class LeadImportColumnMapping {
     ?stateColumnIndex,
     ?countryColumnIndex,
     ?sourceColumnIndex,
+    ?categoryColumnIndex,
     ?priorityColumnIndex,
     ?requirementColumnIndex,
     ?estimatedValueColumnIndex,
@@ -94,6 +99,7 @@ class LeadImportColumnMapping {
       LeadImportTargetField.state => stateColumnIndex,
       LeadImportTargetField.country => countryColumnIndex,
       LeadImportTargetField.source => sourceColumnIndex,
+      LeadImportTargetField.category => categoryColumnIndex,
       LeadImportTargetField.priority => priorityColumnIndex,
       LeadImportTargetField.requirement => requirementColumnIndex,
       LeadImportTargetField.estimatedValue => estimatedValueColumnIndex,
@@ -120,6 +126,8 @@ class LeadImportColumnMapping {
     bool clearCountry = false,
     int? sourceColumnIndex,
     bool clearSource = false,
+    int? categoryColumnIndex,
+    bool clearCategory = false,
     int? priorityColumnIndex,
     bool clearPriority = false,
     int? requirementColumnIndex,
@@ -158,6 +166,9 @@ class LeadImportColumnMapping {
       sourceColumnIndex: clearSource
           ? null
           : (sourceColumnIndex ?? this.sourceColumnIndex),
+      categoryColumnIndex: clearCategory
+          ? null
+          : (categoryColumnIndex ?? this.categoryColumnIndex),
       priorityColumnIndex: clearPriority
           ? null
           : (priorityColumnIndex ?? this.priorityColumnIndex),
@@ -191,6 +202,7 @@ class LeadImportColumnMapping {
           stateColumnIndex == other.stateColumnIndex &&
           countryColumnIndex == other.countryColumnIndex &&
           sourceColumnIndex == other.sourceColumnIndex &&
+          categoryColumnIndex == other.categoryColumnIndex &&
           priorityColumnIndex == other.priorityColumnIndex &&
           requirementColumnIndex == other.requirementColumnIndex &&
           estimatedValueColumnIndex == other.estimatedValueColumnIndex &&
@@ -209,6 +221,7 @@ class LeadImportColumnMapping {
     stateColumnIndex,
     countryColumnIndex,
     sourceColumnIndex,
+    categoryColumnIndex,
     priorityColumnIndex,
     requirementColumnIndex,
     estimatedValueColumnIndex,
@@ -218,5 +231,5 @@ class LeadImportColumnMapping {
 
   @override
   String toString() =>
-      'LeadImportColumnMapping(sheet: $sheetIndex, headerRow: $headerRowIndex, name: $nameColumnIndex, business: $businessNameColumnIndex, phone: $phoneColumnIndex, email: $emailColumnIndex, city: $cityColumnIndex, state: $stateColumnIndex, country: $countryColumnIndex, source: $sourceColumnIndex, priority: $priorityColumnIndex, requirement: $requirementColumnIndex, estimatedValue: $estimatedValueColumnIndex, notes: $notesColumnIndex, defaultSource: $defaultSource)';
+      'LeadImportColumnMapping(sheet: $sheetIndex, headerRow: $headerRowIndex, name: $nameColumnIndex, business: $businessNameColumnIndex, phone: $phoneColumnIndex, email: $emailColumnIndex, city: $cityColumnIndex, state: $stateColumnIndex, country: $countryColumnIndex, source: $sourceColumnIndex, category: $categoryColumnIndex, priority: $priorityColumnIndex, requirement: $requirementColumnIndex, estimatedValue: $estimatedValueColumnIndex, notes: $notesColumnIndex, defaultSource: $defaultSource)';
 }

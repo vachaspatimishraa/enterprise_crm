@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/localization/crm_localizations.dart';
 import '../../../../core/logging/crm_logger.dart';
 import '../../../approvals/data/repositories/mock_approval_repository.dart';
+import '../../../approvals/domain/entities/approval_request.dart';
 import '../../../approvals/domain/entities/approval_status.dart';
 import '../../../approvals/domain/policies/approvals_access_policy.dart';
 import '../../../approvals/domain/repositories/approval_repository.dart';
@@ -18,6 +20,7 @@ import '../../../auth/domain/repositories/user_lead_link_repository.dart';
 import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../calling/domain/entities/follow_up_status.dart';
+import '../../../calling/domain/entities/lead_follow_up.dart';
 import '../../../calling/domain/repositories/lead_call_activity_repository.dart';
 import '../../../calling/domain/repositories/lead_follow_up_repository.dart';
 import '../../../calling/presentation/screens/user_calling_workspace_screen.dart';
@@ -39,6 +42,7 @@ import '../../../inventory/data/repositories/mock_inventory_repository.dart';
 import '../../../inventory/domain/repositories/inventory_repository.dart';
 import '../../../inventory/presentation/screens/inventory_item_details_screen.dart';
 import '../../../inventory/presentation/screens/inventory_workspace_screen.dart';
+import '../../../leads/domain/entities/lead.dart';
 import '../../../leads/domain/entities/lead_query.dart';
 import '../../../leads/domain/policies/lead_access_policy.dart';
 import '../../../leads/domain/repositories/lead_repository.dart';
@@ -54,6 +58,7 @@ import '../../../vendors/presentation/screens/vendor_details_screen.dart';
 import '../../../vendors/presentation/screens/vendor_workspace_screen.dart';
 import '../widgets/crm_app_header.dart';
 import '../widgets/crm_module_card.dart';
+import '../widgets/dashboard_overview_sections.dart';
 import '../widgets/global_command_palette_dialog.dart';
 import 'module_placeholder_screen.dart';
 import 'user_lead_details_screen.dart';
@@ -100,6 +105,8 @@ class UserDashboardScreen extends StatefulWidget {
   final NotificationCubit? notificationCubit;
   final AuthRepository? authRepository;
   final UserManagementRepository? userManagementRepository;
+  final bool embeddedInShell;
+  final ValueChanged<CrmModule>? onNavigateToModule;
 
   const UserDashboardScreen({
     super.key,
@@ -122,6 +129,8 @@ class UserDashboardScreen extends StatefulWidget {
     this.notificationCubit,
     this.authRepository,
     this.userManagementRepository,
+    this.embeddedInShell = false,
+    this.onNavigateToModule,
   });
 
   @override
@@ -130,6 +139,9 @@ class UserDashboardScreen extends StatefulWidget {
 
 class _UserDashboardScreenState extends State<UserDashboardScreen> {
   _UserPulseMetrics _pulse = const _UserPulseMetrics();
+  List<Lead> _recentAssignedLeads = const [];
+  List<LeadFollowUp> _upcomingFollowUps = const [];
+  List<ApprovalRequest> _pendingApprovalsList = const [];
 
   @override
   void initState() {
@@ -141,6 +153,9 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     int? assignedLeads;
     int? pendingFollowUps;
     int? pendingApprovals;
+    List<Lead> recentAssignedLeads = const [];
+    List<LeadFollowUp> upcomingFollowUps = const [];
+    List<ApprovalRequest> pendingApprovalsList = const [];
 
     final tasks = <Future<void>>[];
 
@@ -162,13 +177,17 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
             );
             if (canAccessLeads) {
               assignedLeads = page.totalItems;
+              recentAssignedLeads = page.items.take(5).toList(growable: false);
             }
             if (canAccessCalling && page.items.isNotEmpty) {
               final followUps = await widget.leadFollowUpRepository
                   .getFollowUpsForLeadIds(page.items.map((l) => l.id).toSet());
-              pendingFollowUps = followUps
+              final pending = followUps
                   .where((f) => f.status == FollowUpStatus.pending)
-                  .length;
+                  .toList()
+                ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+              pendingFollowUps = pending.length;
+              upcomingFollowUps = pending.take(5).toList(growable: false);
             }
           }
         } catch (e, st) {
@@ -190,6 +209,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
             status: ApprovalStatus.pending,
           );
           pendingApprovals = pending.length;
+          pendingApprovalsList = pending.take(4).toList(growable: false);
         } catch (e, st) {
           CrmLogger.warning(
             'UserDashboard',
@@ -210,10 +230,17 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
         pendingFollowUps: pendingFollowUps,
         pendingApprovals: pendingApprovals,
       );
+      _recentAssignedLeads = recentAssignedLeads;
+      _upcomingFollowUps = upcomingFollowUps;
+      _pendingApprovalsList = pendingApprovalsList;
     });
   }
 
   void _openModule(BuildContext context, CrmModule module) {
+    if (widget.onNavigateToModule != null) {
+      widget.onNavigateToModule!(module);
+      return;
+    }
     if (module == CrmModule.leadManagement) {
       Navigator.of(context)
           .push(
@@ -487,40 +514,17 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
         .where((module) => widget.user.modules.contains(module))
         .toList();
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
-            _openCommandPalette(context),
-        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
-            _openCommandPalette(context),
-      },
-      child: Focus(
-        autofocus: false,
-        child: Scaffold(
-          body: SafeArea(
-            child: Column(
-              children: [
-                CrmAppHeader(
-                  user: widget.user,
-                  onLogout: widget.onLogout,
-                  userManagementRepository: widget.userManagementRepository,
-                  authRepository: widget.authRepository,
-                  notificationCubit: widget.notificationCubit,
-                  approvalRepository: widget.approvalRepository,
-                  onOpenCommandPalette: () => _openCommandPalette(context),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: width < 400 ? 14.0 : 24.0,
-                      vertical: 20.0,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1200),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+    final bodyContent = SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal: width < 400 ? 14.0 : 24.0,
+        vertical: 20.0,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
                             Text(
                               'USER DASHBOARD',
                               style: theme.textTheme.headlineSmall?.copyWith(
@@ -691,10 +695,301 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                         ),
                       ),
                     ),
+                  );
+
+    if (widget.embeddedInShell) {
+      return _buildEmbeddedOverview(context, theme, colorScheme, width);
+    }
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+            _openCommandPalette(context),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+            _openCommandPalette(context),
+      },
+      child: Focus(
+        autofocus: false,
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: [
+                CrmAppHeader(
+                  user: widget.user,
+                  onLogout: widget.onLogout,
+                  userManagementRepository: widget.userManagementRepository,
+                  authRepository: widget.authRepository,
+                  notificationCubit: widget.notificationCubit,
+                  approvalRepository: widget.approvalRepository,
+                  onOpenCommandPalette: () => _openCommandPalette(context),
+                ),
+                Expanded(child: bodyContent),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openDirectUserWorkspace(BuildContext context, CrmModule module) {
+    if (module == CrmModule.leadManagement) {
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder: (_) => UserLeadPlaceholderScreen(
+                user: widget.user,
+                linkRepository: widget.userLeadLinkRepository,
+                leadRepository: widget.leadRepository,
+                callActivityRepository: widget.callActivityRepository,
+                leadFollowUpRepository: widget.leadFollowUpRepository,
+              ),
+            ),
+          )
+          .then((_) => _loadUserPulse());
+      return;
+    }
+    if (module == CrmModule.calling) {
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder: (_) => UserCallingWorkspaceScreen(
+                user: widget.user,
+                leadRepository: widget.leadRepository,
+                linkRepository: widget.userLeadLinkRepository,
+                callActivityRepository: widget.callActivityRepository,
+                leadFollowUpRepository: widget.leadFollowUpRepository,
+              ),
+            ),
+          )
+          .then((_) => _loadUserPulse());
+      return;
+    }
+    if (module == CrmModule.approvalsNotifications) {
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder: (_) => ApprovalsWorkspaceScreen(
+                user: widget.user,
+                repository:
+                    widget.approvalRepository ?? MockApprovalRepository(),
+              ),
+            ),
+          )
+          .then((_) => _loadUserPulse());
+      return;
+    }
+    _openModule(context, module);
+  }
+
+  Widget _buildEmbeddedOverview(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    double width,
+  ) {
+    final l10n = CrmLocalizations.of(context);
+    final canAccessLeads =
+        AccessPolicy.canAccessModule(widget.user, CrmModule.leadManagement);
+    final canAccessCalling =
+        AccessPolicy.canAccessModule(widget.user, CrmModule.calling);
+    final canAccessApprovals =
+        ApprovalsAccessPolicy.canAccessModule(widget.user);
+
+    final kpis = <DashboardKpiCardData>[
+      if (canAccessLeads)
+        DashboardKpiCardData(
+          title: l10n.assignedLeads,
+          value: '${_pulse.assignedLeads ?? 0}',
+          subtitle: 'Active leads in your pipeline',
+          icon: Icons.leaderboard_outlined,
+          color: const Color(0xFF7C3AED),
+          onTap: () =>
+              _openDirectUserWorkspace(context, CrmModule.leadManagement),
+        ),
+      if (canAccessCalling)
+        DashboardKpiCardData(
+          title: 'Pending Follow-Ups',
+          value: '${_pulse.pendingFollowUps ?? 0}',
+          subtitle: 'Scheduled outreach callbacks',
+          icon: Icons.phone_callback_outlined,
+          color: const Color(0xFF0284C7),
+          badgeText:
+              (_pulse.pendingFollowUps ?? 0) > 0 ? 'DUE' : 'CAUGHT UP',
+          onTap: () => _openDirectUserWorkspace(context, CrmModule.calling),
+        ),
+      if (canAccessApprovals && widget.approvalRepository != null)
+        DashboardKpiCardData(
+          title: l10n.pendingApprovals,
+          value: '${_pulse.pendingApprovals ?? 0}',
+          subtitle: 'Requests awaiting action',
+          icon: Icons.fact_check_outlined,
+          color: const Color(0xFFD97706),
+          onTap: () => _openDirectUserWorkspace(
+            context,
+            CrmModule.approvalsNotifications,
+          ),
+        ),
+    ];
+
+    final panels = <Widget>[
+      if (canAccessLeads)
+        LeadsAttentionPanel(
+          title: 'My Assigned Leads',
+          emptyMessage: 'No leads are currently assigned to your account.',
+          leads: _recentAssignedLeads,
+          onViewAll: () =>
+              _openDirectUserWorkspace(context, CrmModule.leadManagement),
+          onTapLead: (lead) {
+            Navigator.of(context)
+                .push(
+                  MaterialPageRoute(
+                    builder: (_) => UserLeadDetailsScreen(
+                      leadId: lead.id,
+                      user: widget.user,
+                      leadRepository: widget.leadRepository,
+                      linkRepository: widget.userLeadLinkRepository,
+                      callActivityRepository: widget.callActivityRepository,
+                      leadFollowUpRepository: widget.leadFollowUpRepository,
+                    ),
+                  ),
+                )
+                .then((_) => _loadUserPulse());
+          },
+        ),
+      if (canAccessCalling)
+        UpcomingFollowUpsPanel(
+          followUps: _upcomingFollowUps,
+          onViewAll: () => _openDirectUserWorkspace(context, CrmModule.calling),
+          onTapFollowUp: (followUp) {
+            Navigator.of(context)
+                .push(
+                  MaterialPageRoute(
+                    builder: (_) => UserLeadDetailsScreen(
+                      leadId: followUp.leadId,
+                      user: widget.user,
+                      leadRepository: widget.leadRepository,
+                      linkRepository: widget.userLeadLinkRepository,
+                      callActivityRepository: widget.callActivityRepository,
+                      leadFollowUpRepository: widget.leadFollowUpRepository,
+                    ),
+                  ),
+                )
+                .then((_) => _loadUserPulse());
+          },
+        ),
+      if (canAccessApprovals && widget.approvalRepository != null)
+        PendingApprovalsQueuePanel(
+          approvals: _pendingApprovalsList,
+          onViewAll: () => _openDirectUserWorkspace(
+            context,
+            CrmModule.approvalsNotifications,
+          ),
+          onTapApproval: (req) {
+            Navigator.of(context)
+                .push(
+                  MaterialPageRoute(
+                    builder: (_) => ApprovalDetailScreen(
+                      requestId: req.id,
+                      user: widget.user,
+                      repository: widget.approvalRepository!,
+                    ),
+                  ),
+                )
+                .then((_) => _loadUserPulse());
+          },
+        ),
+    ];
+
+    final isTwoColumn = width >= 960 && panels.length >= 2;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal: width < 400 ? 14.0 : 24.0,
+        vertical: 20.0,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.userDashboard,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Welcome, ${widget.user.displayName}. Your daily focus, leads, and upcoming follow-ups.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton.outlined(
+                    tooltip: 'Refresh Daily Focus',
+                    icon: const Icon(Icons.refresh, size: 18),
+                    onPressed: _loadUserPulse,
+                  ),
+                ],
+              ),
+              if (kpis.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                DashboardKpiGrid(items: kpis),
+              ],
+              if (panels.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                if (isTwoColumn)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: panels[0]),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            for (var i = 1; i < panels.length; i++) ...[
+                              if (i > 1) const SizedBox(height: 16),
+                              panels[i],
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Column(
+                    children: [
+                      for (var i = 0; i < panels.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 16),
+                        panels[i],
+                      ],
+                    ],
+                  ),
+              ] else ...[
+                const SizedBox(height: 24),
+                DashboardSectionPanel(
+                  title: 'Workspace Status',
+                  icon: Icons.info_outline,
+                  accentColor: colorScheme.primary,
+                  child: const Text(
+                    'Use the left-side navigation bar to open any of your assigned workspaces.',
                   ),
                 ),
               ],
-            ),
+            ],
           ),
         ),
       ),

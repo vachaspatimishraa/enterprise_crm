@@ -40,6 +40,7 @@ class LeadListScreen extends StatelessWidget {
   final LeadExportFileSaver? exportFileSaver;
   final bool isDistributionMode;
   final LeadQuery? initialQuery;
+  final bool showAppBarActions;
 
   const LeadListScreen({
     super.key,
@@ -54,6 +55,7 @@ class LeadListScreen extends StatelessWidget {
     this.exportFileSaver,
     this.isDistributionMode = false,
     this.initialQuery,
+    this.showAppBarActions = false,
   });
 
   @override
@@ -79,6 +81,7 @@ class LeadListScreen extends StatelessWidget {
             exportFileSaver: exportFileSaver,
             isDistributionMode: isDistributionMode,
             initialQuery: initialQuery,
+            showAppBarActions: showAppBarActions,
           ),
         );
       }
@@ -100,6 +103,7 @@ class LeadListScreen extends StatelessWidget {
             exportFileSaver: exportFileSaver,
             isDistributionMode: isDistributionMode,
             initialQuery: initialQuery,
+            showAppBarActions: showAppBarActions,
           ),
         );
       }
@@ -115,6 +119,7 @@ class LeadListScreen extends StatelessWidget {
           exportFileSaver: exportFileSaver,
           isDistributionMode: isDistributionMode,
           initialQuery: initialQuery,
+          showAppBarActions: showAppBarActions,
         ),
       );
     }
@@ -147,6 +152,7 @@ class LeadListScreen extends StatelessWidget {
           exportFileSaver: exportFileSaver,
           isDistributionMode: isDistributionMode,
           initialQuery: initialQuery,
+          showAppBarActions: showAppBarActions,
         ),
       );
     }
@@ -161,6 +167,7 @@ class LeadListScreen extends StatelessWidget {
       exportFileSaver: exportFileSaver,
       isDistributionMode: isDistributionMode,
       initialQuery: initialQuery,
+      showAppBarActions: showAppBarActions,
     );
   }
 }
@@ -175,6 +182,7 @@ class _LeadListView extends StatefulWidget {
   final LeadExportFileSaver? exportFileSaver;
   final bool isDistributionMode;
   final LeadQuery? initialQuery;
+  final bool showAppBarActions;
 
   const _LeadListView({
     this.currentUser,
@@ -186,6 +194,7 @@ class _LeadListView extends StatefulWidget {
     this.exportFileSaver,
     this.isDistributionMode = false,
     this.initialQuery,
+    this.showAppBarActions = false,
   });
 
   @override
@@ -378,6 +387,10 @@ class _LeadListViewState extends State<_LeadListView> {
     final cubit = context.read<LeadListCubit>();
     final newQuery = cubit.currentQuery.copyWith(
       clearSource: true,
+      clearSources: true,
+      clearCategory: true,
+      clearPriority: true,
+      clearState: true,
       clearIsAssigned: !widget.isDistributionMode,
       isAssigned: widget.isDistributionMode ? false : null,
       clearAssignedUser: true,
@@ -747,7 +760,7 @@ class _LeadListViewState extends State<_LeadListView> {
                       tooltip: 'Select Leads',
                       onPressed: _enterSelectionMode,
                     ),
-                  if (!widget.isDistributionMode) ...[
+                  if (widget.showAppBarActions && !widget.isDistributionMode) ...[
                     if (canImport)
                       IconButton(
                         key: const Key('lead_list_import_button'),
@@ -1122,6 +1135,42 @@ class _LeadListViewState extends State<_LeadListView> {
                 assignees: assignees,
                 isAssignmentLocked: widget.isDistributionMode,
                 onRemoveSource: _removeSourceFilter,
+                onRemoveSources: () {
+                  final cubit = context.read<LeadListCubit>();
+                  cubit.applyQuery(
+                    _getQueryFromState(cubit.state).copyWith(
+                      clearSources: true,
+                      page: 1,
+                    ),
+                  );
+                },
+                onRemoveCategory: () {
+                  final cubit = context.read<LeadListCubit>();
+                  cubit.applyQuery(
+                    _getQueryFromState(cubit.state).copyWith(
+                      clearCategory: true,
+                      page: 1,
+                    ),
+                  );
+                },
+                onRemovePriority: () {
+                  final cubit = context.read<LeadListCubit>();
+                  cubit.applyQuery(
+                    _getQueryFromState(cubit.state).copyWith(
+                      clearPriority: true,
+                      page: 1,
+                    ),
+                  );
+                },
+                onRemoveState: () {
+                  final cubit = context.read<LeadListCubit>();
+                  cubit.applyQuery(
+                    _getQueryFromState(cubit.state).copyWith(
+                      clearState: true,
+                      page: 1,
+                    ),
+                  );
+                },
                 onRemoveAssignment: _removeAssignmentFilter,
                 onRemoveAssignee: _removeAssigneeFilter,
                 onClearAll: _clearFilters,
@@ -1142,6 +1191,10 @@ class _LeadListViewState extends State<_LeadListView> {
         query.searchText != null && query.searchText!.trim().isNotEmpty;
     final hasFiltersActive =
         query.source != null ||
+        (query.sources != null && query.sources!.isNotEmpty) ||
+        (query.category != null && query.category!.trim().isNotEmpty) ||
+        (query.priority != null && query.priority!.trim().isNotEmpty) ||
+        (query.state != null && query.state!.trim().isNotEmpty) ||
         (!widget.isDistributionMode && query.isAssigned != null) ||
         query.assignedUserId != null;
 

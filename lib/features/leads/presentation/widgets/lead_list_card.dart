@@ -136,7 +136,7 @@ class LeadListCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // 3. Metadata Badges (Source, Status, Assignment)
+              // 3. Metadata Badges (Source, Category, Priority, Status, Assignment)
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -147,6 +147,33 @@ class LeadListCard extends StatelessWidget {
                     backgroundColor: colorScheme.surfaceContainerHighest,
                     foregroundColor: colorScheme.onSurfaceVariant,
                   ),
+                  if (lead.metadata?['category'] != null &&
+                      lead.metadata!['category']!.trim().isNotEmpty)
+                    _LeadBadge(
+                      label: lead.metadata!['category']!.trim(),
+                      icon: Icons.category_outlined,
+                      backgroundColor: colorScheme.primaryContainer,
+                      foregroundColor: colorScheme.onPrimaryContainer,
+                    ),
+                  if (lead.metadata?['priority'] != null &&
+                      lead.metadata!['priority']!.trim().isNotEmpty)
+                    _LeadBadge(
+                      label: lead.metadata!['priority']!.trim(),
+                      icon: Icons.flag_outlined,
+                      backgroundColor: Colors.orange.withValues(alpha: 0.14),
+                      foregroundColor: Colors.deepOrange,
+                    ),
+                  if ((lead.city != null && lead.city!.trim().isNotEmpty) ||
+                      (lead.state != null && lead.state!.trim().isNotEmpty))
+                    _LeadBadge(
+                      label: [
+                        lead.city?.trim(),
+                        lead.state?.trim(),
+                      ].where((e) => e != null && e.isNotEmpty).join(', '),
+                      icon: Icons.location_on_outlined,
+                      backgroundColor: colorScheme.surfaceContainerHighest,
+                      foregroundColor: colorScheme.onSurfaceVariant,
+                    ),
                   _LeadBadge(
                     label: formatLeadStatus(lead.status),
                     icon: Icons.flag_outlined,

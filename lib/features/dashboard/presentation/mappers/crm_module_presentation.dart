@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/localization/crm_localizations.dart';
 import '../../../auth/domain/entities/crm_module.dart';
 
 /// Presentation mapper providing UI metadata for [CrmModule] entities.
@@ -23,6 +24,28 @@ extension CrmModulePresentation on CrmModule {
         return 'Approvals & Notifications';
       case CrmModule.vendorManagement:
         return 'Vendor Management';
+    }
+  }
+
+  /// Localized title for the module using [CrmLocalizations].
+  String localizedName(CrmLocalizations l10n) {
+    switch (this) {
+      case CrmModule.leadManagement:
+        return l10n.leads;
+      case CrmModule.calling:
+        return l10n.calling;
+      case CrmModule.inventory:
+        return l10n.inventory;
+      case CrmModule.dispatch:
+        return l10n.dispatch;
+      case CrmModule.purchase:
+        return l10n.purchase;
+      case CrmModule.hrPayroll:
+        return l10n.hr;
+      case CrmModule.approvalsNotifications:
+        return l10n.approvals;
+      case CrmModule.vendorManagement:
+        return l10n.vendors;
     }
   }
 

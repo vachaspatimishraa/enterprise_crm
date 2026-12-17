@@ -202,6 +202,7 @@ void main() {
           width: size.width,
           height: size.height,
           child: LeadListScreen(
+            showAppBarActions: true,
             cubit: cubit,
             repository: repository,
             filterCubit: filterCubit,
@@ -2118,6 +2119,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: LeadListScreen(
+              showAppBarActions: true,
               repository: sharedRepository,
               filePicker: filePicker,
             ),
@@ -3340,6 +3342,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: LeadListScreen(
+              showAppBarActions: true,
               repository: repository,
               currentUser: viewOnlyUser,
             ),
@@ -3367,6 +3370,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: LeadListScreen(
+              showAppBarActions: true,
               repository: repository,
               currentUser: createAndAssignUser,
             ),

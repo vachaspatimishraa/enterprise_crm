@@ -11,6 +11,7 @@ import 'package:enterprise_crm/features/leads/domain/entities/lead_source.dart';
 import 'package:enterprise_crm/features/leads/domain/entities/lead_status.dart';
 import 'package:enterprise_crm/features/leads/presentation/bloc/lead_list_cubit.dart';
 import 'package:enterprise_crm/features/leads/presentation/screens/lead_list_screen.dart';
+import 'package:enterprise_crm/features/leads/presentation/screens/lead_list_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,12 +65,14 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
 
         await tester.pumpWidget(
-          CrmApp(leadRepository: repository, exportFileSaver: fileSaver),
+          MaterialApp(
+            home: LeadListScreen(
+              showAppBarActions: true,
+              repository: repository,
+              exportFileSaver: fileSaver,
+            ),
+          ),
         );
-        await tester.pumpAndSettle();
-
-        // Navigate to Lead List screen
-        await tester.tap(find.byKey(const Key('dashboard_card_total_leads')));
         await tester.pumpAndSettle();
 
         // Verify export action button is present in AppBar
@@ -113,11 +116,14 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
 
         await tester.pumpWidget(
-          CrmApp(leadRepository: repository, exportFileSaver: fileSaver),
+          MaterialApp(
+            home: LeadListScreen(
+              showAppBarActions: true,
+              repository: repository,
+              exportFileSaver: fileSaver,
+            ),
+          ),
         );
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.byKey(const Key('dashboard_card_total_leads')));
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const Key('lead_list_export_button')));
@@ -154,11 +160,14 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
 
         await tester.pumpWidget(
-          CrmApp(leadRepository: repository, exportFileSaver: fileSaver),
+          MaterialApp(
+            home: LeadListScreen(
+              showAppBarActions: true,
+              repository: repository,
+              exportFileSaver: fileSaver,
+            ),
+          ),
         );
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.byKey(const Key('dashboard_card_total_leads')));
         await tester.pumpAndSettle();
 
         // Initially present in normal mode
@@ -221,6 +230,7 @@ void main() {
           MaterialApp(
             home: Scaffold(
               body: LeadListScreen(
+  showAppBarActions: true,
                 repository: repository,
                 exportFileSaver: fileSaver,
               ),
@@ -249,11 +259,14 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        CrmApp(leadRepository: repository, exportFileSaver: fileSaver),
+        MaterialApp(
+          home: LeadListScreen(
+            showAppBarActions: true,
+            repository: repository,
+            exportFileSaver: fileSaver,
+          ),
+        ),
       );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('dashboard_card_total_leads')));
       await tester.pumpAndSettle();
 
       // Enter search query in search TextField
@@ -305,11 +318,14 @@ void main() {
         final multiPageRepo = _RecordingLeadRepository(dataSource: dataSource);
 
         await tester.pumpWidget(
-          CrmApp(leadRepository: multiPageRepo, exportFileSaver: fileSaver),
+          MaterialApp(
+            home: LeadListScreen(
+              showAppBarActions: true,
+              repository: multiPageRepo,
+              exportFileSaver: fileSaver,
+            ),
+          ),
         );
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.byKey(const Key('dashboard_card_total_leads')));
         await tester.pumpAndSettle();
 
         // Open export dialog
@@ -357,6 +373,7 @@ void main() {
           MaterialApp(
             home: Scaffold(
               body: LeadListScreen(
+  showAppBarActions: true,
                 cubit: cubit,
                 repository: repository,
                 exportFileSaver: fileSaver,
@@ -406,11 +423,14 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        CrmApp(leadRepository: repository, exportFileSaver: fileSaver),
+        MaterialApp(
+          home: LeadListScreen(
+            showAppBarActions: true,
+            repository: repository,
+            exportFileSaver: fileSaver,
+          ),
+        ),
       );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('dashboard_card_total_leads')));
       await tester.pumpAndSettle();
 
       // Enter search for 'Mehta' (Rohan Mehta)
@@ -449,11 +469,14 @@ void main() {
       fileSaver.saveResult = const LeadExportSaveResult.cancelled();
 
       await tester.pumpWidget(
-        CrmApp(leadRepository: repository, exportFileSaver: fileSaver),
+        MaterialApp(
+          home: LeadListScreen(
+            showAppBarActions: true,
+            repository: repository,
+            exportFileSaver: fileSaver,
+          ),
+        ),
       );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('dashboard_card_total_leads')));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('lead_list_export_button')));
@@ -488,11 +511,14 @@ void main() {
         fileSaver.shouldThrowOnSave = true;
 
         await tester.pumpWidget(
-          CrmApp(leadRepository: repository, exportFileSaver: fileSaver),
+          MaterialApp(
+            home: LeadListScreen(
+              showAppBarActions: true,
+              repository: repository,
+              exportFileSaver: fileSaver,
+            ),
+          ),
         );
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.byKey(const Key('dashboard_card_total_leads')));
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const Key('lead_list_export_button')));
@@ -538,6 +564,7 @@ void main() {
             MaterialApp(
               home: Scaffold(
                 body: LeadListScreen(
+  showAppBarActions: true,
                   repository: repository,
                   exportFileSaver: fileSaver,
                 ),
@@ -575,6 +602,7 @@ void main() {
           theme: ThemeData.dark(useMaterial3: true),
           home: Scaffold(
             body: LeadListScreen(
+  showAppBarActions: true,
               repository: repository,
               exportFileSaver: fileSaver,
             ),

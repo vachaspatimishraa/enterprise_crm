@@ -214,6 +214,7 @@ void main() {
         expect(saveButton.onPressed, isNull);
 
         // Tap on disabled button should not call updateLead
+        await tester.ensureVisible(saveButtonFinder);
         await tester.tap(saveButtonFinder);
         await tester.pumpAndSettle();
         expect(repository.updateLeadCallCount, 0);
@@ -295,7 +296,8 @@ void main() {
         );
         await tester.pump();
 
-        await tester.tap(find.text('Save Changes'));
+        await tester.ensureVisible(find.text('Save Changes'));
+      await tester.tap(find.text('Save Changes'));
         await tester.pumpAndSettle();
 
         expect(repository.updateLeadCallCount, 1);
@@ -333,6 +335,7 @@ void main() {
       );
       await tester.pump();
 
+      await tester.ensureVisible(find.text('Save Changes'));
       await tester.tap(find.text('Save Changes'));
       await tester.pumpAndSettle();
 
@@ -364,7 +367,8 @@ void main() {
         await tester.pump();
 
         // Trigger save
-        await tester.tap(find.text('Save Changes'));
+        await tester.ensureVisible(find.text('Save Changes'));
+      await tester.tap(find.text('Save Changes'));
         await tester.pump(); // Enter submitting state
 
         expect(find.text('Saving...'), findsOneWidget);
@@ -411,7 +415,8 @@ void main() {
         );
         await tester.pump();
 
-        await tester.tap(find.text('Save Changes'));
+        await tester.ensureVisible(find.text('Save Changes'));
+      await tester.tap(find.text('Save Changes'));
         await tester.pumpAndSettle();
 
         expect(find.text('Update failed on server'), findsWidgets);
@@ -419,7 +424,8 @@ void main() {
 
         // Retry after resolving failure
         repository.shouldThrowOnUpdate = false;
-        await tester.tap(find.text('Save Changes'));
+        await tester.ensureVisible(find.text('Save Changes'));
+      await tester.tap(find.text('Save Changes'));
         await tester.pumpAndSettle();
 
         expect(repository.updateLeadCallCount, 2);
@@ -440,6 +446,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Cancel'));
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 

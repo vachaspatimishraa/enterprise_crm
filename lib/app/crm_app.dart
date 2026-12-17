@@ -18,8 +18,7 @@ import '../features/auth/presentation/bloc/auth_cubit.dart';
 import '../features/auth/presentation/bloc/auth_state.dart';
 import '../features/auth/presentation/screens/access_restricted_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
-import '../features/dashboard/presentation/screens/admin_dashboard_screen.dart';
-import '../features/dashboard/presentation/screens/user_dashboard_screen.dart';
+import '../features/dashboard/presentation/screens/crm_navigation_shell.dart';
 import '../features/user_management/domain/repositories/user_management_repository.dart';
 import '../features/leads/domain/entities/lead.dart';
 import '../features/leads/domain/entities/lead_query.dart';
@@ -279,63 +278,33 @@ class _CrmAppState extends State<CrmApp> {
           builder: (context, state) {
             switch (state) {
               case AuthAuthenticated(:final user):
-                if (user.isAdmin) {
-                  return AdminDashboardScreen(
-                    user: user,
-                    appConfig: widget.appConfig,
+                return CrmNavigationShell(
+                  user: user,
+                  appConfig: widget.appConfig,
+                  onLogout: () => _authCubit!.logout(),
+                  inventoryRepository: widget.inventoryRepository,
+                  dispatchRepository: _dispatchRepository,
+                  purchaseRepository: _purchaseRepository,
+                  vendorRepository: _vendorRepository,
+                  authRepository: widget.authRepository,
+                  userManagementRepository: widget.userManagementRepository,
+                  employeeRepository: _employeeRepository,
+                  employeeDocumentRepository: _employeeDocumentRepository,
+                  attendanceRepository: _attendanceRepository,
+                  employeeKpiRepository: _employeeKpiRepository,
+                  leadRepository: widget.leadRepository,
+                  userLeadLinkRepository: widget.userLeadLinkRepository,
+                  callActivityRepository: widget.leadCallActivityRepository,
+                  leadFollowUpRepository: widget.leadFollowUpRepository,
+                  approvalRepository: _approvalRepository,
+                  notificationCubit: _notificationCubit,
+                  adminLeadManagementBuilder: (_) => CrmHomeScreen(
+                    repository: widget.leadRepository,
+                    filePicker: widget.filePicker,
+                    exportFileSaver: widget.exportFileSaver,
                     onLogout: () => _authCubit!.logout(),
-                    inventoryRepository: widget.inventoryRepository!,
-                    dispatchRepository: _dispatchRepository,
-                    purchaseRepository: _purchaseRepository,
-                    vendorRepository: _vendorRepository,
-                    authRepository: widget.authRepository,
-                    userManagementRepository: widget.userManagementRepository,
-                    employeeRepository: _employeeRepository,
-                    employeeDocumentRepository: _employeeDocumentRepository,
-                    attendanceRepository: _attendanceRepository,
-                    employeeKpiRepository: _employeeKpiRepository,
-                    leadRepository: widget.leadRepository,
-                    userLeadLinkRepository: widget.userLeadLinkRepository,
-                    callActivityRepository: widget.leadCallActivityRepository,
-                    leadFollowUpRepository: widget.leadFollowUpRepository,
-                    approvalRepository: _approvalRepository,
-                    notificationCubit: _notificationCubit,
-                    onOpenLeadManagement: () {
-                      _navigatorKey.currentState?.push(
-                        MaterialPageRoute(
-                          builder: (_) => CrmHomeScreen(
-                            repository: widget.leadRepository,
-                            filePicker: widget.filePicker,
-                            exportFileSaver: widget.exportFileSaver,
-                            onLogout: () => _authCubit!.logout(),
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                } else {
-                  return UserDashboardScreen(
-                    user: user,
-                    appConfig: widget.appConfig,
-                    onLogout: () => _authCubit!.logout(),
-                    userLeadLinkRepository: widget.userLeadLinkRepository!,
-                    leadRepository: widget.leadRepository,
-                    callActivityRepository: widget.leadCallActivityRepository!,
-                    leadFollowUpRepository: widget.leadFollowUpRepository!,
-                    employeeRepository: _employeeRepository,
-                    employeeDocumentRepository: _employeeDocumentRepository,
-                    attendanceRepository: _attendanceRepository,
-                    employeeKpiRepository: _employeeKpiRepository,
-                    inventoryRepository: widget.inventoryRepository!,
-                    dispatchRepository: _dispatchRepository,
-                    purchaseRepository: _purchaseRepository,
-                    vendorRepository: _vendorRepository,
-                    approvalRepository: _approvalRepository,
-                    notificationCubit: _notificationCubit,
-                    authRepository: widget.authRepository,
-                    userManagementRepository: widget.userManagementRepository,
-                  );
-                }
+                  ),
+                );
               case AuthUnauthenticated():
               case AuthAuthenticating():
               case AuthFailure():

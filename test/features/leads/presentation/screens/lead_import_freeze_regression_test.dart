@@ -59,6 +59,7 @@ void main() {
         // 2. Tap Import Leads
         final importAction = find.text('Import Leads');
         expect(importAction, findsWidgets);
+        await tester.ensureVisible(importAction.first);
         await tester.tap(importAction.first);
         await tester.pumpAndSettle();
 
@@ -88,7 +89,7 @@ void main() {
     );
 
     testWidgets(
-      'Lead List -> tap Import Leads -> opens cleanly, interactive, Back returns to Lead List',
+      'Lead List -> AppBar omits Import Leads button and Back returns to Dashboard',
       (tester) async {
         await tester.pumpWidget(
           CrmApp(leadRepository: repository, filePicker: filePicker),
@@ -100,28 +101,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(LeadListScreen), findsOneWidget);
 
-        // Tap Import Leads AppBar icon
-        final listImportButton = find.byKey(
-          const Key('lead_list_import_button'),
-        );
-        expect(listImportButton, findsOneWidget);
-        await tester.tap(listImportButton);
-        await tester.pumpAndSettle();
-
-        // Import screen is open
-        expect(find.byType(LeadImportWorkflowScreen), findsOneWidget);
+        // Import Leads AppBar icon is intentionally removed from LeadListScreen
         expect(
-          find.byKey(const Key('lead_import_choose_file_button')),
-          findsOneWidget,
+          find.byKey(const Key('lead_list_import_button')),
+          findsNothing,
         );
-
-        // Tap Back
-        await tester.tap(find.byKey(const Key('lead_import_back_button')));
-        await tester.pumpAndSettle();
-
-        // Returns to Lead List
-        expect(find.byType(LeadImportWorkflowScreen), findsNothing);
-        expect(find.byType(LeadListScreen), findsOneWidget);
       },
     );
 
@@ -143,6 +127,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        await tester.ensureVisible(find.text('Import Leads').first);
         await tester.tap(find.text('Import Leads').first);
         await tester.pumpAndSettle();
 

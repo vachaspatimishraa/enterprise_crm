@@ -47,6 +47,7 @@ class LeadImportPreviewRow {
     this.state,
     this.country,
     this.source,
+    this.category,
     this.priority,
     this.requirement,
     this.estimatedValue,
@@ -88,6 +89,9 @@ class LeadImportPreviewRow {
   /// Candidate Lead source string. Null if [LeadImportTargetField.source] is unmapped.
   final String? source;
 
+  /// Candidate Lead category. Null if [LeadImportTargetField.category] is unmapped.
+  final String? category;
+
   /// Candidate Lead priority. Null if [LeadImportTargetField.priority] is unmapped.
   final String? priority;
 
@@ -117,6 +121,7 @@ class LeadImportPreviewRow {
           state == other.state &&
           country == other.country &&
           source == other.source &&
+          category == other.category &&
           priority == other.priority &&
           requirement == other.requirement &&
           estimatedValue == other.estimatedValue &&
@@ -135,6 +140,7 @@ class LeadImportPreviewRow {
     state,
     country,
     source,
+    category,
     priority,
     requirement,
     estimatedValue,
@@ -157,7 +163,7 @@ class LeadImportPreviewRow {
 
   @override
   String toString() =>
-      'LeadImportPreviewRow(row: $displayRowNumber, name: "$name", business: "$businessName", phone: "$phone", email: "$email", city: "$city", state: "$state", country: "$country", source: "$source", priority: "$priority", status: $status)';
+      'LeadImportPreviewRow(row: $displayRowNumber, name: "$name", business: "$businessName", phone: "$phone", email: "$email", city: "$city", state: "$state", country: "$country", source: "$source", category: "$category", priority: "$priority", status: $status)';
 }
 
 /// Result of evaluating candidate data rows against mapped Lead fields.

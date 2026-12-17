@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/localization/crm_localizations.dart';
 import '../../../../core/logging/crm_logger.dart';
 import '../../../approvals/data/repositories/mock_approval_repository.dart';
+import '../../../approvals/domain/entities/approval_request.dart';
 import '../../../approvals/domain/entities/approval_status.dart';
 import '../../../approvals/domain/repositories/approval_repository.dart';
 import '../../../approvals/presentation/screens/approval_detail_screen.dart';
@@ -36,14 +38,19 @@ import '../../../hr/domain/repositories/employee_repository.dart';
 import '../../../hr/presentation/screens/employee_details_screen.dart';
 import '../../../hr/presentation/screens/hr_home_screen.dart';
 import '../../../inventory/data/repositories/mock_inventory_repository.dart';
+import '../../../inventory/domain/entities/inventory_item_summary.dart';
 import '../../../inventory/domain/entities/inventory_query.dart';
 import '../../../inventory/domain/entities/inventory_stock_status.dart';
 import '../../../inventory/domain/repositories/inventory_repository.dart';
 import '../../../inventory/presentation/screens/inventory_item_details_screen.dart';
 import '../../../inventory/presentation/screens/inventory_workspace_screen.dart';
 import '../../../leads/data/repositories/mock_lead_repository.dart';
+import '../../../leads/domain/entities/lead.dart';
+import '../../../leads/domain/entities/lead_query.dart';
 import '../../../leads/domain/repositories/lead_repository.dart';
+import '../../../leads/presentation/bloc/lead_list_cubit.dart';
 import '../../../leads/presentation/screens/lead_details_screen.dart';
+import '../../../leads/presentation/screens/lead_list_screen.dart';
 import '../../../notifications/presentation/cubit/notification_cubit.dart';
 import '../../../purchase/data/repositories/mock_purchase_repository.dart';
 import '../../../purchase/domain/repositories/purchase_repository.dart';
@@ -57,6 +64,7 @@ import '../../../vendors/presentation/screens/vendor_details_screen.dart';
 import '../../../vendors/presentation/screens/vendor_workspace_screen.dart';
 import '../widgets/crm_app_header.dart';
 import '../widgets/crm_module_card.dart';
+import '../widgets/dashboard_overview_sections.dart';
 import '../widgets/global_command_palette_dialog.dart';
 import 'module_placeholder_screen.dart';
 
@@ -109,6 +117,9 @@ class AdminDashboardScreen extends StatefulWidget {
   final LeadFollowUpRepository? leadFollowUpRepository;
   final ApprovalRepository? approvalRepository;
   final NotificationCubit? notificationCubit;
+  final bool embeddedInShell;
+  final ValueChanged<CrmModule>? onNavigateToModule;
+  final VoidCallback? onNavigateToUsersAndAccess;
 
   const AdminDashboardScreen({
     super.key,
@@ -132,6 +143,9 @@ class AdminDashboardScreen extends StatefulWidget {
     this.leadFollowUpRepository,
     this.approvalRepository,
     this.notificationCubit,
+    this.embeddedInShell = false,
+    this.onNavigateToModule,
+    this.onNavigateToUsersAndAccess,
   });
 
   @override
@@ -140,6 +154,10 @@ class AdminDashboardScreen extends StatefulWidget {
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   _AdminPulseMetrics _pulse = const _AdminPulseMetrics();
+  List<ApprovalRequest> _pendingApprovalsList = const [];
+  List<Lead> _attentionLeads = const [];
+  List<InventoryItemSummary> _stockAlertItems = const [];
+  int _totalInventoryItems = 0;
 
   @override
   void initState() {
@@ -154,6 +172,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     int? lowOrOutStock;
     int? pendingOrders;
     int? activeDispatches;
+    List<ApprovalRequest> pendingApprovalsList = const [];
+    List<Lead> attentionLeads = const [];
+    List<InventoryItemSummary> stockAlertItems = const [];
+    int totalInventoryItems = 0;
 
     final tasks = <Future<void>>[];
 
@@ -163,6 +185,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           final summary = await widget.leadRepository!.getLeadSummary();
           totalLeads = summary.totalLeads;
           unassignedLeads = summary.unassignedLeads;
+          final page = await widget.leadRepository!.getLeads(
+            const LeadQuery(pageSize: 25),
+          );
+          final unassigned = page.items.where((l) => !l.isAssigned).toList();
+          attentionLeads =
+              (unassigned.isNotEmpty ? unassigned : page.items)
+                  .take(4)
+                  .toList(growable: false);
         } catch (e, st) {
           CrmLogger.warning(
             'AdminDashboard',
@@ -181,6 +211,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             status: ApprovalStatus.pending,
           );
           pendingApprovals = pending.length;
+          pendingApprovalsList = pending.take(4).toList(growable: false);
         } catch (e, st) {
           CrmLogger.warning(
             'AdminDashboard',
@@ -198,13 +229,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           final page = await widget.inventoryRepository!.getItems(
             const InventoryQuery(pageSize: 50),
           );
-          lowOrOutStock = page.items
+          totalInventoryItems = page.totalItems;
+          final alerts = page.items
               .where(
                 (i) =>
                     i.stockStatus == InventoryStockStatus.lowStock ||
                     i.stockStatus == InventoryStockStatus.outOfStock,
               )
-              .length;
+              .toList(growable: false);
+          lowOrOutStock = alerts.length;
+          stockAlertItems = alerts.take(4).toList(growable: false);
         } catch (e, st) {
           CrmLogger.warning(
             'AdminDashboard',
@@ -263,10 +297,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         pendingOrders: pendingOrders,
         activeDispatches: activeDispatches,
       );
+      _pendingApprovalsList = pendingApprovalsList;
+      _attentionLeads = attentionLeads;
+      _stockAlertItems = stockAlertItems;
+      _totalInventoryItems = totalInventoryItems;
     });
   }
 
   void _openModule(BuildContext context, CrmModule module) {
+    if (widget.onNavigateToModule != null) {
+      widget.onNavigateToModule!(module);
+      return;
+    }
     if (module == CrmModule.leadManagement) {
       widget.onOpenLeadManagement();
     } else if (module == CrmModule.hrPayroll) {
@@ -390,6 +432,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   void _openUsersAndAccess(BuildContext context) {
+    if (widget.onNavigateToUsersAndAccess != null) {
+      widget.onNavigateToUsersAndAccess!();
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => UsersAndAccessScreen(
@@ -565,40 +611,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     const allModules = CrmModule.values;
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
-            _openCommandPalette(context),
-        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
-            _openCommandPalette(context),
-      },
-      child: Focus(
-        autofocus: false,
-        child: Scaffold(
-          body: SafeArea(
-            child: Column(
-              children: [
-                CrmAppHeader(
-                  user: widget.user,
-                  onLogout: widget.onLogout,
-                  userManagementRepository: widget.userManagementRepository,
-                  authRepository: widget.authRepository,
-                  notificationCubit: widget.notificationCubit,
-                  approvalRepository: widget.approvalRepository,
-                  onOpenCommandPalette: () => _openCommandPalette(context),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: width < 400 ? 14.0 : 24.0,
-                      vertical: 20.0,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1200),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+    final bodyContent = SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal: width < 400 ? 14.0 : 24.0,
+        vertical: 20.0,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
                             // Page Title & Role Badge
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -744,10 +767,376 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         ),
                       ),
                     ),
-                  ),
+                  );
+
+    if (widget.embeddedInShell) {
+      return _buildEmbeddedOverview(context, theme, colorScheme, width);
+    }
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+            _openCommandPalette(context),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+            _openCommandPalette(context),
+      },
+      child: Focus(
+        autofocus: false,
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: [
+                CrmAppHeader(
+                  user: widget.user,
+                  onLogout: widget.onLogout,
+                  userManagementRepository: widget.userManagementRepository,
+                  authRepository: widget.authRepository,
+                  notificationCubit: widget.notificationCubit,
+                  approvalRepository: widget.approvalRepository,
+                  onOpenCommandPalette: () => _openCommandPalette(context),
                 ),
+                Expanded(child: bodyContent),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openLeadList(
+    BuildContext context, {
+    LeadQuery initialQuery = const LeadQuery(),
+  }) {
+    final repo = widget.leadRepository ?? MockLeadRepository();
+    final listCubit = LeadListCubit(repo, initialQuery: initialQuery);
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (listContext) => LeadListScreen(
+              cubit: listCubit,
+              repository: repo,
+              currentUser: widget.user,
+              initialQuery: initialQuery,
+              onViewLead: (lead) {
+                Navigator.of(listContext).push(
+                  MaterialPageRoute(
+                    builder: (_) => LeadDetailsScreen(
+                      leadId: lead.id,
+                      repository: repo,
+                      currentUser: widget.user,
+                      onLeadAssigned: () => listCubit.refreshLeads(),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        )
+        .then((_) {
+          listCubit.close();
+          _loadPulseMetrics();
+        });
+  }
+
+  void _openDirectWorkspace(BuildContext context, CrmModule module) {
+    if (module == CrmModule.leadManagement) {
+      _openLeadList(context);
+      return;
+    }
+    if (module == CrmModule.approvalsNotifications) {
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder: (_) => ApprovalsWorkspaceScreen(
+                user: widget.user,
+                repository:
+                    widget.approvalRepository ?? MockApprovalRepository(),
+              ),
+            ),
+          )
+          .then((_) => _loadPulseMetrics());
+      return;
+    }
+    if (module == CrmModule.inventory) {
+      AuthCubit? authCubit;
+      try {
+        authCubit = context.read<AuthCubit?>();
+      } catch (e, st) {
+        CrmLogger.debug('AdminDashboard', 'AuthCubit optional lookup: $e $st');
+      }
+      CurrentUser? currentInventoryUser() {
+        if (authCubit == null || authCubit.isClosed) return null;
+        final state = authCubit.state;
+        return state is AuthAuthenticated ? state.user : null;
+      }
+      Widget screen = InventoryWorkspaceScreen(
+        user: widget.user,
+        repository: widget.inventoryRepository ?? MockInventoryRepository(),
+        currentUserProvider: currentInventoryUser,
+      );
+      if (authCubit != null) {
+        screen = BlocProvider<AuthCubit>.value(value: authCubit, child: screen);
+      }
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => screen))
+          .then((_) => _loadPulseMetrics());
+      return;
+    }
+    if (module == CrmModule.purchase) {
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder: (_) => PurchaseWorkspaceScreen(
+                user: widget.user,
+                repository:
+                    widget.purchaseRepository ?? MockPurchaseRepository(),
+              ),
+            ),
+          )
+          .then((_) => _loadPulseMetrics());
+      return;
+    }
+    if (module == CrmModule.dispatch) {
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder: (_) => DispatchWorkspaceScreen(
+                user: widget.user,
+                repository:
+                    widget.dispatchRepository ?? MockDispatchRepository(),
+              ),
+            ),
+          )
+          .then((_) => _loadPulseMetrics());
+      return;
+    }
+    _openModule(context, module);
+  }
+
+  Widget _buildEmbeddedOverview(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    double width,
+  ) {
+    final l10n = CrmLocalizations.of(context);
+    final kpis = <DashboardKpiCardData>[
+      if (_pulse.totalLeads != null)
+        DashboardKpiCardData(
+          title: l10n.totalLeads,
+          value: '${_pulse.totalLeads}',
+          subtitle: '${_pulse.unassignedLeads ?? 0} ${l10n.unassignedLeads.toLowerCase()}',
+          icon: Icons.leaderboard_outlined,
+          color: const Color(0xFF7C3AED),
+          badgeText: (_pulse.unassignedLeads ?? 0) > 0 ? 'NEEDS ASSIGN' : null,
+          onTap: () => _openLeadList(context),
+        ),
+      if (_pulse.pendingApprovals != null)
+        DashboardKpiCardData(
+          title: l10n.pendingApprovals,
+          value: '${_pulse.pendingApprovals}',
+          subtitle: 'Requests awaiting sign-off',
+          icon: Icons.fact_check_outlined,
+          color: const Color(0xFFD97706),
+          badgeText: (_pulse.pendingApprovals ?? 0) > 0 ? 'ACTION' : 'CLEAR',
+          onTap: () => _openDirectWorkspace(
+            context,
+            CrmModule.approvalsNotifications,
+          ),
+        ),
+      if (_pulse.lowOrOutStock != null)
+        DashboardKpiCardData(
+          title: l10n.stockAlerts,
+          value: '${_pulse.lowOrOutStock}',
+          subtitle: 'Low or out-of-stock SKUs',
+          icon: Icons.inventory_2_outlined,
+          color: (_pulse.lowOrOutStock ?? 0) > 0
+              ? colorScheme.error
+              : const Color(0xFF059669),
+          badgeText: (_pulse.lowOrOutStock ?? 0) > 0 ? 'ALERT' : 'HEALTHY',
+          onTap: () => _openDirectWorkspace(context, CrmModule.inventory),
+        ),
+      if (_pulse.pendingOrders != null)
+        DashboardKpiCardData(
+          title: l10n.openPurchases,
+          value: '${_pulse.pendingOrders}',
+          subtitle: 'Pending & ordered POs',
+          icon: Icons.shopping_cart_outlined,
+          color: const Color(0xFF4F46E5),
+          onTap: () => _openDirectWorkspace(context, CrmModule.purchase),
+        ),
+      if (_pulse.activeDispatches != null)
+        DashboardKpiCardData(
+          title: l10n.activeDispatches,
+          value: '${_pulse.activeDispatches}',
+          subtitle: 'In transit & out for delivery',
+          icon: Icons.local_shipping_outlined,
+          color: const Color(0xFFEA580C),
+          onTap: () => _openDirectWorkspace(context, CrmModule.dispatch),
+        ),
+    ];
+
+    final approvalsPanel = PendingApprovalsQueuePanel(
+      approvals: _pendingApprovalsList,
+      onViewAll: () =>
+          _openDirectWorkspace(context, CrmModule.approvalsNotifications),
+      onTapApproval: (req) {
+        if (widget.approvalRepository == null) return;
+        Navigator.of(context)
+            .push(
+              MaterialPageRoute(
+                builder: (_) => ApprovalDetailScreen(
+                  requestId: req.id,
+                  user: widget.user,
+                  repository: widget.approvalRepository!,
+                ),
+              ),
+            )
+            .then((_) => _loadPulseMetrics());
+      },
+    );
+
+    final leadsPanel = LeadsAttentionPanel(
+      title: (_pulse.unassignedLeads ?? 0) > 0
+          ? 'Unassigned Leads Queue'
+          : 'Recent Leads',
+      emptyMessage: 'No leads require immediate attention.',
+      leads: _attentionLeads,
+      onViewAll: () => _openLeadList(
+        context,
+        initialQuery: (_pulse.unassignedLeads ?? 0) > 0
+            ? const LeadQuery(isAssigned: false)
+            : const LeadQuery(),
+      ),
+      onTapLead: (lead) {
+        if (widget.leadRepository == null) return;
+        Navigator.of(context)
+            .push(
+              MaterialPageRoute(
+                builder: (_) => LeadDetailsScreen(
+                  leadId: lead.id,
+                  repository: widget.leadRepository!,
+                  currentUser: widget.user,
+                ),
+              ),
+            )
+            .then((_) => _loadPulseMetrics());
+      },
+    );
+
+    final inventoryPanel = InventoryAlertsPanel(
+      alerts: _stockAlertItems,
+      onViewAll: () => _openDirectWorkspace(context, CrmModule.inventory),
+      onTapItem: (summary) {
+        if (widget.inventoryRepository == null) return;
+        Navigator.of(context)
+            .push(
+              MaterialPageRoute(
+                builder: (_) => InventoryItemDetailsScreen(
+                  user: widget.user,
+                  repository: widget.inventoryRepository!,
+                  itemId: summary.item.id,
+                ),
+              ),
+            )
+            .then((_) => _loadPulseMetrics());
+      },
+    );
+
+    final healthPanel = OperationsHealthPanel(
+      totalLeads: _pulse.totalLeads ?? 0,
+      unassignedLeads: _pulse.unassignedLeads ?? 0,
+      totalInventoryItems: _totalInventoryItems,
+      lowOrOutStockCount: _pulse.lowOrOutStock ?? 0,
+      pendingApprovals: _pulse.pendingApprovals ?? 0,
+    );
+
+    final isTwoColumn = width >= 960;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal: width < 400 ? 14.0 : 24.0,
+        vertical: 20.0,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.adminDashboard,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Real-time enterprise KPIs, action queues, and operational health.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton.outlined(
+                    key: const Key('admin_dashboard_refresh_pulse'),
+                    tooltip: 'Refresh Live Metrics',
+                    icon: const Icon(Icons.refresh, size: 18),
+                    onPressed: _loadPulseMetrics,
+                  ),
+                ],
+              ),
+              if (kpis.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                DashboardKpiGrid(items: kpis),
+              ],
+              const SizedBox(height: 20),
+              if (isTwoColumn)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        children: [
+                          approvalsPanel,
+                          const SizedBox(height: 16),
+                          inventoryPanel,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          leadsPanel,
+                          const SizedBox(height: 16),
+                          healthPanel,
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                approvalsPanel,
+                const SizedBox(height: 16),
+                leadsPanel,
+                const SizedBox(height: 16),
+                inventoryPanel,
+                const SizedBox(height: 16),
+                healthPanel,
+              ],
+            ],
           ),
         ),
       ),
