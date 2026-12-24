@@ -455,6 +455,12 @@ class _CrmNavigationShellState extends State<CrmNavigationShell> {
                                 builder: (scaffoldContext) => IconButton(
                                   key: const Key('shell_drawer_menu_button'),
                                   icon: const Icon(Icons.menu_rounded),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 36,
+                                    minHeight: 36,
+                                  ),
                                   tooltip: 'Open navigation menu',
                                   onPressed: () =>
                                       Scaffold.of(scaffoldContext).openDrawer(),

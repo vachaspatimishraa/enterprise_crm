@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/localization/crm_localizations.dart';
-import '../../../../core/theme/theme_mode_controller.dart';
 import '../../../approvals/domain/repositories/approval_repository.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
@@ -75,11 +74,15 @@ class CrmAppHeader extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 420;
         final showSearchPill = constraints.maxWidth >= 640;
 
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: EdgeInsets.only(
+            left: leading != null ? 2 : 12,
+            right: 8,
+            top: 4,
+            bottom: 4,
+          ),
           decoration: BoxDecoration(
             color: colorScheme.surface,
             border: Border(
@@ -91,10 +94,7 @@ class CrmAppHeader extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              if (leading != null) ...[
-                leading!,
-                const SizedBox(width: 8),
-              ],
+              ?leading,
               if (onOpenCommandPalette != null) ...[
                 if (showSearchPill)
                   InkWell(
@@ -162,40 +162,6 @@ class CrmAppHeader extends StatelessWidget {
                   ),
                 const Spacer(),
               ],
-
-              // Right side: Display Name (if not narrow)
-              if (!isNarrow && user.displayName.isNotEmpty) ...[
-                Flexible(
-                  child: Text(
-                    user.displayName,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 10),
-              ],
-
-              // Live Light / Dark theme toggle (TVE dual palette)
-              Tooltip(
-                message: theme.brightness == Brightness.dark
-                    ? 'Switch to Light Mode (Black + Green)'
-                    : 'Switch to Dark Mode (White + Green)',
-                child: IconButton(
-                  key: const Key('crm_header_theme_toggle'),
-                  icon: Icon(
-                    theme.brightness == Brightness.dark
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
-                    size: 20,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  onPressed: () =>
-                      ThemeModeController.instance.toggleTheme(theme.brightness),
-                ),
-              ),
 
               if (notificationCubit != null)
                 Padding(
