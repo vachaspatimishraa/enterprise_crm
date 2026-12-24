@@ -297,10 +297,11 @@ export class AuthService implements OnModuleInit {
   }
 
   private async sendBrevoOtpEmail(toEmail: string, fullName: string, otp: string) {
-    const apiKey = this.config.get<string>('BREVO_API_KEY');
-    const senderEmail = this.config.get<string>('BREVO_SENDER_EMAIL');
+    const apiKey = this.config.get<string>('BREVO_API_KEY')?.trim();
+    const senderEmail = this.config.get<string>('BREVO_SENDER_EMAIL')?.trim();
     const senderName =
-      this.config.get<string>('BREVO_SENDER_NAME') || 'TVE Enterprise CRM';
+      this.config.get<string>('BREVO_SENDER_NAME')?.trim() ||
+      'TVE Enterprise CRM';
 
     if (!apiKey || !senderEmail || apiKey.startsWith('CHANGE_ME')) {
       this.logger.warn(
@@ -337,7 +338,13 @@ export class AuthService implements OnModuleInit {
     if (!res.ok) {
       const body = await res.text();
       this.logger.error(`Brevo OTP email failed (${res.status}): ${body}`);
-      throw new BadRequestException('Unable to send OTP email right now.');
+      const hint =
+        res.status === 401
+          ? 'Brevo rejected the API key (check BREVO_API_KEY starts with xkeysib- and Authorized IPs allows Render).'
+          : res.status === 400
+            ? 'Brevo rejected the sender or recipient (verify BREVO_SENDER_EMAIL in Brevo Senders).'
+            : `Brevo error (${res.status}). Check Render logs for details.`;
+      throw new BadRequestException(hint);
     }
   }
 
