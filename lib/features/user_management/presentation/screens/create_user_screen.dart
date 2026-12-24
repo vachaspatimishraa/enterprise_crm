@@ -64,6 +64,49 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
     super.dispose();
   }
 
+  void _applyDepartmentDefaults(String dept) {
+    final lower = dept.toLowerCase();
+    _selectedModules.clear();
+    _selectedPermissions.clear();
+    if (lower.contains('lead') || lower.contains('sales')) {
+      _selectedModules.addAll([CrmModule.leadManagement, CrmModule.calling]);
+      _selectedPermissions.addAll([
+        'lead.view_assigned',
+        'lead.update',
+        'calling.use',
+        'calling.view',
+        'calling.record_outcome',
+        'calling.history.view',
+        'calling.followup.manage',
+      ]);
+    } else if (lower.contains('call')) {
+      _selectedModules.addAll([CrmModule.calling, CrmModule.leadManagement]);
+      _selectedPermissions.addAll([
+        'lead.view_assigned',
+        'calling.use',
+        'calling.view',
+        'calling.record_outcome',
+        'calling.history.view',
+        'calling.followup.manage',
+      ]);
+    } else if (lower.contains('warehouse')) {
+      _selectedModules.add(CrmModule.inventory);
+      _selectedPermissions.add('inventory.view');
+    } else if (lower.contains('dispatch')) {
+      _selectedModules.add(CrmModule.dispatch);
+      _selectedPermissions.add('dispatch.view');
+    } else if (lower.contains('procure')) {
+      _selectedModules.add(CrmModule.purchase);
+      _selectedPermissions.add('purchase.view');
+    } else if (lower.contains('vendor')) {
+      _selectedModules.add(CrmModule.vendorManagement);
+      _selectedPermissions.add('vendor.view');
+    } else if (lower.contains('hr') || lower.contains('payroll')) {
+      _selectedModules.add(CrmModule.hrPayroll);
+      _selectedPermissions.add('hr.view');
+    }
+  }
+
   void _toggleModule(CrmModule module) {
     setState(() {
       if (_selectedModules.contains(module)) {
@@ -403,7 +446,12 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
                                         .toList(),
                                     onChanged: (v) {
                                       if (v != null) {
-                                        setState(() => _selectedDepartment = v);
+                                        setState(() {
+                                          _selectedDepartment = v;
+                                          if (_selectedModules.isEmpty) {
+                                            _applyDepartmentDefaults(v);
+                                          }
+                                        });
                                       }
                                     },
                                   ),

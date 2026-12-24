@@ -651,7 +651,9 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
               if (_showPasswordResetFlow) ...[
                 const SizedBox(height: 10),
                 AccountOtpPasswordResetSection(
-                  userId: widget.user.id,
+                  userId: widget.user.effectiveEmail.isNotEmpty
+                      ? widget.user.effectiveEmail
+                      : widget.user.effectiveUserId,
                   authRepository: _resolveAuthRepository(context),
                   onPasswordChanged: () {
                     if (!mounted) return;

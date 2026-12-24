@@ -46,6 +46,8 @@ class ApiAuthRepository implements AuthRepository {
     final rawModules = (json['modules'] as List<dynamic>? ?? const [])
         .map((e) => e.toString())
         .toSet();
+    final department = (json['department'] ?? '').toString().trim();
+    final deptLower = department.toLowerCase();
     final modules = CrmModule.values
         .where((m) => isAdmin || rawModules.contains(m.name))
         .toSet();
@@ -53,12 +55,56 @@ class ApiAuthRepository implements AuthRepository {
         .map((e) => e.toString())
         .toSet();
 
+    // Ensure normal employees assigned to a specific field/department can view
+    // and work on items assigned to them even if explicit modules weren't checked.
+    if (!isAdmin && modules.isEmpty) {
+      if (deptLower.contains('lead') || deptLower.contains('sales')) {
+        modules.addAll([CrmModule.leadManagement, CrmModule.calling]);
+        permissions.addAll([
+          'lead.view_assigned',
+          'lead.update',
+          'calling.use',
+          'calling.view',
+          'calling.record_outcome',
+          'calling.history.view',
+          'calling.followup.manage',
+        ]);
+      } else if (deptLower.contains('call')) {
+        modules.addAll([CrmModule.calling, CrmModule.leadManagement]);
+        permissions.addAll([
+          'lead.view_assigned',
+          'calling.use',
+          'calling.view',
+          'calling.record_outcome',
+          'calling.history.view',
+          'calling.followup.manage',
+        ]);
+      } else if (deptLower.contains('warehouse') ||
+          deptLower.contains('inventory')) {
+        modules.add(CrmModule.inventory);
+        permissions.add('inventory.view');
+      } else if (deptLower.contains('dispatch')) {
+        modules.add(CrmModule.dispatch);
+        permissions.add('dispatch.view');
+      } else if (deptLower.contains('purchase') ||
+          deptLower.contains('procure')) {
+        modules.add(CrmModule.purchase);
+        permissions.add('purchase.view');
+      } else if (deptLower.contains('vendor')) {
+        modules.add(CrmModule.vendorManagement);
+        permissions.add('vendor.view');
+      } else if (deptLower.contains('hr') || deptLower.contains('payroll')) {
+        modules.add(CrmModule.hrPayroll);
+        permissions.add('hr.view');
+      }
+    }
+
     return CurrentUser(
       id: (json['sub'] ?? json['id'] ?? '').toString(),
       userId: json['userId']?.toString(),
       email: json['email']?.toString(),
       phone: json['phone']?.toString(),
-      department: json['department']?.toString(),
+      department: department.isEmpty ? null : department,
       role: roleStr,
       displayName: (json['fullName'] ?? json['displayName'] ?? '').toString(),
       accountType: isAdmin ? AccountType.admin : AccountType.user,

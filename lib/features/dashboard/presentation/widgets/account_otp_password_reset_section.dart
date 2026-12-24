@@ -303,7 +303,7 @@ class _AccountOtpPasswordResetContentState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Verify your identity with a 6-digit OTP before changing the password for @${state.identifier}.',
+          'Verify your identity with a 6-digit OTP before changing the password for ${state.identifier.contains('@') ? state.identifier : '@${state.identifier}'}.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
