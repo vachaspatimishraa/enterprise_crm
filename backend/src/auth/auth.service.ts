@@ -338,15 +338,20 @@ export class AuthService implements OnModuleInit {
     });
 
     if (!res.ok) {
-      const body = await res.text();
-      this.logger.error(`Brevo OTP email failed (${res.status}): ${body}`);
-      const hint =
-        res.status === 401
-          ? 'Brevo rejected the API key (check BREVO_API_KEY starts with xkeysib- and Authorized IPs allows Render).'
-          : res.status === 400
-            ? 'Brevo rejected the sender or recipient (verify BREVO_SENDER_EMAIL in Brevo Senders).'
-            : `Brevo error (${res.status}). Check Render logs for details.`;
-      throw new BadRequestException(hint);
+      const raw = await res.text();
+      this.logger.error(`Brevo OTP email failed (${res.status}): ${raw}`);
+      let detail = '';
+      try {
+        const parsed = JSON.parse(raw) as { message?: string; code?: string };
+        detail = [parsed.code, parsed.message].filter(Boolean).join(': ');
+      } catch {
+        detail = raw.slice(0, 140);
+      }
+      throw new BadRequestException(
+        detail
+          ? `Brevo (${res.status}): ${detail}`
+          : `Brevo rejected email request (${res.status}).`,
+      );
     }
   }
 
