@@ -37,8 +37,17 @@ class LeadDataTable extends StatelessWidget {
         child: DataTable(
           showCheckboxColumn: false,
           headingRowColor: WidgetStateProperty.all(
-            colorScheme.surfaceContainerHighest.withAlpha(120),
+            colorScheme.primaryContainer.withValues(alpha: 0.35),
           ),
+          dataRowColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return colorScheme.primaryContainer.withValues(alpha: 0.22);
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return colorScheme.surfaceContainerLow;
+            }
+            return null;
+          }),
           columns: [
             if (isSelectionMode)
               DataColumn(

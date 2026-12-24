@@ -47,7 +47,19 @@ app.*.map.json
 # Local documentation and working notes
 context/
 docs/
-backend/
+backend/node_modules/
+backend/dist/
+backend/.env
 *.pdf
 *.tmp
 *.bak
+
+# AI co-working documentation files
+MEMORY.md
+SECURITY.md
+DESIGN.md
+WORKFLOW.md
+PROGRESS.md
+SUMMARY.md
+DEPLOY.md
+backend/DEPLOY.md

@@ -381,7 +381,7 @@ class LeadsAttentionPanel extends StatelessWidget {
     return DashboardSectionPanel(
       title: title,
       icon: Icons.leaderboard_outlined,
-      accentColor: const Color(0xFF7C3AED),
+      accentColor: const Color(0xFF15803D),
       actionLabel: onViewAll != null ? 'View Leads' : null,
       onAction: onViewAll,
       child: leads.isEmpty
@@ -441,7 +441,7 @@ class _LeadRow extends StatelessWidget {
         ? 'UNASSIGNED'
         : (lead.status?.value.toUpperCase() ?? 'ACTIVE');
     final chipColor =
-        !lead.isAssigned ? const Color(0xFFEA580C) : const Color(0xFF7C3AED);
+        !lead.isAssigned ? const Color(0xFFEA580C) : const Color(0xFF15803D);
 
     return InkWell(
       onTap: onTap,
@@ -772,7 +772,7 @@ class OperationsHealthPanel extends StatelessWidget {
                 ? '${totalLeads - unassignedLeads}/$totalLeads assigned'
                 : 'No leads',
             ratio: assignedRatio,
-            color: const Color(0xFF7C3AED),
+            color: const Color(0xFF15803D),
           ),
           const SizedBox(height: 14),
           _HealthBarRow(

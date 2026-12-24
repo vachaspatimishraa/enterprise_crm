@@ -10,8 +10,19 @@ sealed class CrmNavDestination {
   const CrmNavDestination();
 
   const factory CrmNavDestination.dashboard() = CrmNavDashboard;
+  const factory CrmNavDestination.tasks() = CrmNavTasks;
   const factory CrmNavDestination.module(CrmModule module) = CrmNavModule;
   const factory CrmNavDestination.usersAndAccess() = CrmNavUsersAndAccess;
+}
+
+class CrmNavTasks extends CrmNavDestination {
+  const CrmNavTasks();
+
+  @override
+  bool operator ==(Object other) => other is CrmNavTasks;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
 }
 
 class CrmNavDashboard extends CrmNavDestination {
@@ -120,6 +131,16 @@ class CrmSideNavbar extends StatelessWidget {
                       accentColor: colorScheme.primary,
                       onTap: () => onSelect(const CrmNavDestination.dashboard()),
                     ),
+                    _NavItemTile(
+                      key: const Key('side_nav_tasks'),
+                      icon: Icons.task_alt_outlined,
+                      activeIcon: Icons.task_alt_rounded,
+                      label: 'Tasks',
+                      selected: selected is CrmNavTasks,
+                      collapsed: isCompact,
+                      accentColor: colorScheme.primary,
+                      onTap: () => onSelect(const CrmNavDestination.tasks()),
+                    ),
                     if (permittedModules.isNotEmpty) ...[
                       const SizedBox(height: 14),
                       if (!isCompact)
@@ -144,7 +165,7 @@ class CrmSideNavbar extends StatelessWidget {
                               selected is CrmNavModule &&
                               (selected as CrmNavModule).module == module,
                           collapsed: isCompact,
-                          accentColor: module.accentColor,
+                          accentColor: colorScheme.primary,
                           onTap: () =>
                               onSelect(CrmNavDestination.module(module)),
                         ),
@@ -224,16 +245,30 @@ class _BrandHeader extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 32,
-                    height: 32,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(8),
+                      color: const Color(0xFF15803D),
+                      borderRadius: BorderRadius.circular(9),
                     ),
-                    child: Icon(
-                      Icons.hub_outlined,
-                      size: 18,
-                      color: colorScheme.onPrimaryContainer,
+                    alignment: Alignment.center,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
+                      child: Image.asset(
+                        'assets/images/app_logo.png',
+                        width: 34,
+                        height: 34,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Text(
+                          'TVE',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 11,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -243,18 +278,19 @@ class _BrandHeader extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Enterprise CRM',
+                          'TVE CRM',
                           style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.2,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          user.isAdmin ? 'Admin Console' : 'Workspace',
+                          user.isAdmin ? 'Admin Console' : 'Enterprise Suite',
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w600,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -282,13 +318,18 @@ class _BrandHeader extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(8),
+                color: const Color(0xFF15803D),
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(
-                Icons.hub_outlined,
-                size: 18,
-                color: colorScheme.onPrimaryContainer,
+              alignment: Alignment.center,
+              child: const Text(
+                'TVE',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 11,
+                  letterSpacing: 0.4,
+                ),
               ),
             ),
         ],

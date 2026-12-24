@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 enum CrmBrandTheme {
   lavender('Royal Lavender', Color(0xFF7C3AED), Color(0xFFA78BFA)),
   navy('Executive Navy', Color(0xFF1D4ED8), Color(0xFF60A5FA)),
-  emerald('Emerald Ops', Color(0xFF059669), Color(0xFF34D399)),
+  emerald('Emerald Ops', Color(0xFF15803D), Color(0xFF4ADE80)),
   slate('Corporate Slate', Color(0xFF334155), Color(0xFF94A3B8));
 
   final String displayName;
@@ -32,7 +32,7 @@ class ThemeSettings {
   final CrmUiDensity density;
 
   const ThemeSettings({
-    this.brandTheme = CrmBrandTheme.lavender,
+    this.brandTheme = CrmBrandTheme.emerald,
     this.density = CrmUiDensity.standard,
   });
 

@@ -6,17 +6,23 @@ import '../../features/approvals/data/repositories/backend_approval_repository.d
 import '../../features/approvals/data/services/default_approval_bridge.dart';
 import '../../features/approvals/domain/repositories/approval_repository.dart';
 import '../../features/approvals/domain/services/approval_bridge.dart';
+import '../../features/auth/data/repositories/api_auth_repository.dart';
+import '../../features/auth/data/repositories/api_user_lead_link_repository.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/domain/repositories/user_lead_link_repository.dart';
+import '../../features/calling/data/repositories/api_calling_repositories.dart';
 import '../../features/calling/domain/repositories/lead_call_activity_repository.dart';
 import '../../features/calling/domain/repositories/lead_follow_up_repository.dart';
 import '../../features/dispatch/domain/repositories/dispatch_repository.dart';
 import '../../features/inventory/domain/repositories/inventory_repository.dart';
+import '../../features/leads/data/repositories/api_lead_repository.dart';
 import '../../features/leads/domain/repositories/lead_repository.dart';
 import '../../features/notifications/data/repositories/backend_notification_repository.dart';
 import '../../features/notifications/domain/repositories/notification_repository.dart';
 import '../../features/notifications/domain/services/notification_dispatcher.dart';
 import '../../features/purchase/domain/repositories/purchase_repository.dart';
+import '../../features/tasks/data/repositories/task_api_repository.dart';
+import '../../features/user_management/data/repositories/api_user_management_repository.dart';
 import '../../features/user_management/domain/repositories/user_management_repository.dart';
 import '../../features/vendors/domain/repositories/vendor_repository.dart';
 import 'crm_dependencies.dart';
@@ -110,6 +116,15 @@ CrmDependencies createProductionApiDependencies({
   // not yet implemented by the concrete backend.
   final fallbacks = createMockCrmDependencies(authTokenVault: vault);
 
+  // Activate live API repository for Task Management.
+  TaskApiRepository.active = TaskApiRepository(dio: apiClient.dio);
+
+  final authRepo = ApiAuthRepository(dio: apiClient.dio, vault: vault);
+  final userMgmtRepo = ApiUserManagementRepository(dio: apiClient.dio);
+  final leadRepo = ApiLeadRepository(dio: apiClient.dio);
+  final callActivityRepo = ApiLeadCallActivityRepository(dio: apiClient.dio);
+  final followUpRepo = ApiLeadFollowUpRepository(dio: apiClient.dio);
+
   final notificationRepo = BackendNotificationRepository(dio: apiClient.dio);
   final notificationDispatcher = DefaultNotificationDispatcher(notificationRepo);
   final approvalRepo = BackendApprovalRepository(dio: apiClient.dio);
@@ -119,12 +134,12 @@ CrmDependencies createProductionApiDependencies({
   );
 
   return CrmDependencies(
-    leadRepository: fallbacks.leadRepository,
-    authRepository: fallbacks.authRepository,
-    userManagementRepository: fallbacks.userManagementRepository,
-    userLeadLinkRepository: fallbacks.userLeadLinkRepository,
-    leadCallActivityRepository: fallbacks.leadCallActivityRepository,
-    leadFollowUpRepository: fallbacks.leadFollowUpRepository,
+    leadRepository: leadRepo,
+    authRepository: authRepo,
+    userManagementRepository: userMgmtRepo,
+    userLeadLinkRepository: const ApiUserLeadLinkRepository(),
+    leadCallActivityRepository: callActivityRepo,
+    leadFollowUpRepository: followUpRepo,
     inventoryRepository: fallbacks.inventoryRepository,
     dispatchRepository: fallbacks.dispatchRepository,
     purchaseRepository: fallbacks.purchaseRepository,

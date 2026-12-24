@@ -563,7 +563,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                                         icon: Icons.assignment_ind_outlined,
                                         label: 'My Leads',
                                         value: '${_pulse.assignedLeads}',
-                                        color: const Color(0xFF7C3AED),
+                                        color: const Color(0xFF15803D),
                                         onTap: () => _openModule(
                                           context,
                                           CrmModule.leadManagement,
@@ -803,7 +803,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           value: '${_pulse.assignedLeads ?? 0}',
           subtitle: 'Active leads in your pipeline',
           icon: Icons.leaderboard_outlined,
-          color: const Color(0xFF7C3AED),
+          color: const Color(0xFF15803D),
           onTap: () =>
               _openDirectUserWorkspace(context, CrmModule.leadManagement),
         ),

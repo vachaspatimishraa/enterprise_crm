@@ -54,7 +54,7 @@ class DispatchStatusBadge extends StatelessWidget {
         );
       case DispatchStatus.packed:
         return (
-          const Color(0xFF6D28D9), // purple 700
+          const Color(0xFF15803D), // TVE green 700
           const Color(0xFFEDE9FE), // purple 100
           const Color(0xFFDDD6FE), // purple 200
         );

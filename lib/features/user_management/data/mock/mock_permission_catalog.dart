@@ -114,6 +114,66 @@ abstract final class MockPermissionCatalog {
       displayName: 'Create and Edit Employees',
     ),
     MockPermissionDefinition(
+      id: CrmPermissions.attendancePunchGeofence,
+      module: CrmModule.hrPayroll,
+      displayName: 'Geofenced Attendance Punch In/Out',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.attendanceClientVisit,
+      module: CrmModule.hrPayroll,
+      displayName: 'Client Visit Check-In (Outside Fence)',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.attendanceOverridePast,
+      module: CrmModule.hrPayroll,
+      displayName: 'HR Override: Back-Dated Punch (Reason Required)',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.attendanceOverrideFuture,
+      module: CrmModule.hrPayroll,
+      displayName: 'HR Override: Future-Dated Punch (Approval Required)',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.userProvisionEmployee,
+      module: CrmModule.hrPayroll,
+      displayName: 'Provision Login Account on Hire (Unified Sync)',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.userForcePasswordReset,
+      module: CrmModule.hrPayroll,
+      displayName: 'Require Password Change on First Login',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.taskViewAssigned,
+      module: CrmModule.approvalsNotifications,
+      displayName: 'View Assigned Tasks',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.taskViewAll,
+      module: CrmModule.approvalsNotifications,
+      displayName: 'View All Organization Tasks',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.taskCreate,
+      module: CrmModule.approvalsNotifications,
+      displayName: 'Create Tasks',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.taskAssign,
+      module: CrmModule.approvalsNotifications,
+      displayName: 'Assign / Reassign Tasks to Any Employee',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.taskUpdateStatus,
+      module: CrmModule.approvalsNotifications,
+      displayName: 'Update Task Status & Completion Remarks',
+    ),
+    MockPermissionDefinition(
+      id: CrmPermissions.taskComment,
+      module: CrmModule.approvalsNotifications,
+      displayName: 'Post Task Comments & Updates',
+    ),
+    MockPermissionDefinition(
       id: CrmPermissions.hrDocumentsView,
       module: CrmModule.hrPayroll,
       displayName: 'View Employee Documents',

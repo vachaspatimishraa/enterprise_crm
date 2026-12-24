@@ -19,7 +19,7 @@ enum PurchaseOrderStatus {
   ),
   ordered(
     'Ordered',
-    Color(0xFF8B5CF6),
+    Color(0xFF15803D),
     Icons.local_shipping_outlined,
   ),
   received(

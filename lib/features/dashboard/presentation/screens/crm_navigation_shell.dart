@@ -1,59 +1,46 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/config/app_config.dart';
-import '../../../../core/logging/crm_logger.dart';
-import '../../../approvals/data/repositories/mock_approval_repository.dart';
 import '../../../approvals/domain/repositories/approval_repository.dart';
 import '../../../approvals/presentation/screens/approval_detail_screen.dart';
-import '../../../approvals/presentation/screens/approvals_workspace_screen.dart';
 import '../../../auth/data/repositories/mock_user_lead_link_repository.dart';
 import '../../../auth/domain/entities/crm_module.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../../auth/domain/repositories/user_lead_link_repository.dart';
-import '../../../auth/presentation/bloc/auth_cubit.dart';
-import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../calling/data/repositories/mock_lead_call_activity_repository.dart';
 import '../../../calling/data/repositories/mock_lead_follow_up_repository.dart';
 import '../../../calling/domain/repositories/lead_call_activity_repository.dart';
 import '../../../calling/domain/repositories/lead_follow_up_repository.dart';
 import '../../../calling/presentation/screens/user_calling_workspace_screen.dart';
-import '../../../dispatch/data/repositories/mock_dispatch_repository.dart';
 import '../../../dispatch/domain/repositories/dispatch_repository.dart';
 import '../../../dispatch/presentation/screens/dispatch_details_screen.dart';
-import '../../../dispatch/presentation/screens/dispatch_workspace_screen.dart';
 import '../../../hr/data/repositories/mock_attendance_repository.dart';
 import '../../../hr/data/repositories/mock_employee_document_repository.dart';
 import '../../../hr/data/repositories/mock_employee_kpi_repository.dart';
-import '../../../hr/data/repositories/mock_employee_repository.dart';
 import '../../../hr/domain/repositories/attendance_repository.dart';
 import '../../../hr/domain/repositories/employee_document_repository.dart';
 import '../../../hr/domain/repositories/employee_kpi_repository.dart';
 import '../../../hr/domain/repositories/employee_repository.dart';
 import '../../../hr/presentation/screens/employee_details_screen.dart';
-import '../../../hr/presentation/screens/hr_home_screen.dart';
+import '../../../tasks/presentation/screens/tasks_workspace_screen.dart';
+import 'module_placeholder_screen.dart';
 import '../../../inventory/data/repositories/mock_inventory_repository.dart';
 import '../../../inventory/domain/repositories/inventory_repository.dart';
 import '../../../inventory/presentation/screens/inventory_item_details_screen.dart';
-import '../../../inventory/presentation/screens/inventory_workspace_screen.dart';
 import '../../../leads/data/repositories/mock_lead_repository.dart';
 import '../../../leads/domain/repositories/lead_repository.dart';
 import '../../../leads/presentation/screens/lead_details_screen.dart';
 import '../../../notifications/presentation/cubit/notification_cubit.dart';
-import '../../../purchase/data/repositories/mock_purchase_repository.dart';
 import '../../../purchase/domain/repositories/purchase_repository.dart';
 import '../../../purchase/presentation/screens/purchase_details_screen.dart';
-import '../../../purchase/presentation/screens/purchase_workspace_screen.dart';
 import '../../../user_management/data/mock/mock_account_store.dart';
 import '../../../user_management/data/repositories/mock_user_management_repository.dart';
 import '../../../user_management/domain/repositories/user_management_repository.dart';
 import '../../../user_management/presentation/screens/users_and_access_screen.dart';
-import '../../../vendors/data/repositories/mock_vendor_repository.dart';
 import '../../../vendors/domain/repositories/vendor_repository.dart';
 import '../../../vendors/presentation/screens/vendor_details_screen.dart';
-import '../../../vendors/presentation/screens/vendor_workspace_screen.dart';
 import '../widgets/crm_app_header.dart';
 import '../widgets/crm_side_navbar.dart';
 import '../widgets/global_command_palette_dialog.dart';
@@ -340,6 +327,9 @@ class _CrmNavigationShellState extends State<CrmNavigationShell> {
           userManagementRepository: widget.userManagementRepository,
         );
 
+      case CrmNavTasks():
+        return TasksWorkspaceScreen(user: widget.user);
+
       case CrmNavUsersAndAccess():
         return UsersAndAccessScreen(
           user: widget.user,
@@ -388,70 +378,14 @@ class _CrmNavigationShellState extends State<CrmNavigationShell> {
         );
 
       case CrmModule.inventory:
-        AuthCubit? authCubit;
-        try {
-          authCubit = context.read<AuthCubit?>();
-        } catch (e, st) {
-          CrmLogger.debug(
-            'CrmNavigationShell',
-            'AuthCubit optional lookup: $e $st',
-          );
-        }
-        CurrentUser? currentInventoryUser() {
-          if (authCubit == null || authCubit.isClosed) return null;
-          final state = authCubit.state;
-          return state is AuthAuthenticated ? state.user : null;
-        }
-        Widget screen = InventoryWorkspaceScreen(
-          user: widget.user,
-          repository: widget.inventoryRepository ?? MockInventoryRepository(),
-          currentUserProvider: currentInventoryUser,
-        );
-        if (authCubit != null) {
-          screen = BlocProvider<AuthCubit>.value(
-            value: authCubit,
-            child: screen,
-          );
-        }
-        return screen;
-
       case CrmModule.dispatch:
-        return DispatchWorkspaceScreen(
-          user: widget.user,
-          repository: widget.dispatchRepository ?? MockDispatchRepository(),
-        );
-
       case CrmModule.purchase:
-        return PurchaseWorkspaceScreen(
-          user: widget.user,
-          repository: widget.purchaseRepository ?? MockPurchaseRepository(),
-        );
-
       case CrmModule.hrPayroll:
-        return HrHomeScreen(
-          user: widget.user,
-          appConfig: widget.appConfig,
-          repository: widget.employeeRepository ?? MockEmployeeRepository(),
-          documentRepository:
-              widget.employeeDocumentRepository ??
-              MockEmployeeDocumentRepository(),
-          attendanceRepository:
-              widget.attendanceRepository ?? MockAttendanceRepository(),
-          kpiRepository:
-              widget.employeeKpiRepository ?? MockEmployeeKpiRepository(),
-        );
-
       case CrmModule.approvalsNotifications:
-        return ApprovalsWorkspaceScreen(
-          user: widget.user,
-          repository: widget.approvalRepository ?? MockApprovalRepository(),
-        );
-
       case CrmModule.vendorManagement:
-        return VendorWorkspaceScreen(
+        return ModulePlaceholderScreen(
+          module: module,
           user: widget.user,
-          repository: widget.vendorRepository ?? MockVendorRepository(),
-          purchaseRepository: widget.purchaseRepository,
         );
     }
   }

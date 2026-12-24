@@ -928,7 +928,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           value: '${_pulse.totalLeads}',
           subtitle: '${_pulse.unassignedLeads ?? 0} ${l10n.unassignedLeads.toLowerCase()}',
           icon: Icons.leaderboard_outlined,
-          color: const Color(0xFF7C3AED),
+          color: const Color(0xFF15803D),
           badgeText: (_pulse.unassignedLeads ?? 0) > 0 ? 'NEEDS ASSIGN' : null,
           onTap: () => _openLeadList(context),
         ),
@@ -963,7 +963,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           value: '${_pulse.pendingOrders}',
           subtitle: 'Pending & ordered POs',
           icon: Icons.shopping_cart_outlined,
-          color: const Color(0xFF4F46E5),
+          color: const Color(0xFF0F766E),
           onTap: () => _openDirectWorkspace(context, CrmModule.purchase),
         ),
       if (_pulse.activeDispatches != null)
@@ -1158,7 +1158,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           sublabel: (_pulse.unassignedLeads ?? 0) > 0
               ? '${_pulse.unassignedLeads} unassigned'
               : 'All assigned',
-          color: const Color(0xFF7C3AED),
+          color: const Color(0xFF15803D),
           onTap: () => _openModule(context, CrmModule.leadManagement),
         ),
       if (_pulse.pendingApprovals != null)
@@ -1188,7 +1188,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           label: 'Active POs',
           value: '${_pulse.pendingOrders}',
           sublabel: 'Pending / Ordered',
-          color: const Color(0xFF4F46E5),
+          color: const Color(0xFF0F766E),
           onTap: () => _openModule(context, CrmModule.purchase),
         ),
       if (_pulse.activeDispatches != null)

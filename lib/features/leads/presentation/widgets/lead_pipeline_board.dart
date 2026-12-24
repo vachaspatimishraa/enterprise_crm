@@ -24,7 +24,7 @@ class LeadPipelineBoard extends StatelessWidget {
       return const Color(0xFFD97706);
     }
     if (lower.contains('qualif') || lower.contains('proposal')) {
-      return const Color(0xFF7C3AED);
+      return const Color(0xFF15803D);
     }
     if (lower.contains('won') ||
         lower.contains('closed') ||

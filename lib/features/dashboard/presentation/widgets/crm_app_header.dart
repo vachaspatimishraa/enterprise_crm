@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/localization/crm_localizations.dart';
+import '../../../../core/theme/theme_mode_controller.dart';
 import '../../../approvals/domain/repositories/approval_repository.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
@@ -176,6 +177,25 @@ class CrmAppHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
               ],
+
+              // Live Light / Dark theme toggle (TVE dual palette)
+              Tooltip(
+                message: theme.brightness == Brightness.dark
+                    ? 'Switch to Light Mode (Black + Green)'
+                    : 'Switch to Dark Mode (White + Green)',
+                child: IconButton(
+                  key: const Key('crm_header_theme_toggle'),
+                  icon: Icon(
+                    theme.brightness == Brightness.dark
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                    size: 20,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  onPressed: () =>
+                      ThemeModeController.instance.toggleTheme(theme.brightness),
+                ),
+              ),
 
               if (notificationCubit != null)
                 Padding(

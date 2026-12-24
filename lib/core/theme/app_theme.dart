@@ -14,20 +14,20 @@ class AppTheme {
 
   static final ThemeData light = build(
     Brightness.light,
-    brand: CrmBrandTheme.lavender,
+    brand: CrmBrandTheme.emerald,
     density: CrmUiDensity.standard,
   );
 
   static final ThemeData dark = build(
     Brightness.dark,
-    brand: CrmBrandTheme.lavender,
+    brand: CrmBrandTheme.emerald,
     density: CrmUiDensity.standard,
   );
 
   /// Builds a refined Material 3 [ThemeData] for the given [brightness], [brand], and [density].
   static ThemeData build(
     Brightness brightness, {
-    CrmBrandTheme brand = CrmBrandTheme.lavender,
+    CrmBrandTheme brand = CrmBrandTheme.emerald,
     CrmUiDensity density = CrmUiDensity.standard,
   }) {
     final isDark = brightness == Brightness.dark;

@@ -57,7 +57,7 @@ class PurchaseSummaryCards extends StatelessWidget {
             title: 'Ordered',
             value: '${summary.orderedCount}',
             icon: Icons.local_shipping_outlined,
-            color: const Color(0xFF7C3AED),
+            color: const Color(0xFF15803D),
             status: PurchaseOrderStatus.ordered,
             isSelected: selectedStatus == PurchaseOrderStatus.ordered,
           ),

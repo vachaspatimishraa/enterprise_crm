@@ -97,21 +97,21 @@ extension CrmModulePresentation on CrmModule {
   Color get accentColor {
     switch (this) {
       case CrmModule.leadManagement:
-        return const Color(0xFF7C3AED);
+        return const Color(0xFF15803D);
       case CrmModule.calling:
         return const Color(0xFF0284C7);
       case CrmModule.inventory:
-        return const Color(0xFF059669);
+        return const Color(0xFF16A34A);
       case CrmModule.dispatch:
         return const Color(0xFFEA580C);
       case CrmModule.purchase:
-        return const Color(0xFF4F46E5);
+        return const Color(0xFF0F766E);
       case CrmModule.hrPayroll:
         return const Color(0xFF0D9488);
       case CrmModule.approvalsNotifications:
         return const Color(0xFFD97706);
       case CrmModule.vendorManagement:
-        return const Color(0xFF9333EA);
+        return const Color(0xFF166534);
     }
   }
 }

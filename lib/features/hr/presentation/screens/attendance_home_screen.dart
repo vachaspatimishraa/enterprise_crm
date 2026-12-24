@@ -10,6 +10,8 @@ import '../../domain/repositories/employee_repository.dart';
 import '../bloc/attendance_dashboard_cubit.dart';
 import '../bloc/attendance_dashboard_state.dart';
 import '../widgets/attendance_feature_card.dart';
+import '../widgets/attendance_override_dialog.dart';
+import '../widgets/geofence_punch_card.dart';
 import 'attendance_list_screen.dart';
 import 'manual_attendance_screen.dart';
 import 'team_attendance_screen.dart';
@@ -93,6 +95,11 @@ class _AttendanceHomeView extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 _Summary(state: state),
+                const SizedBox(height: 16),
+                GeofencePunchCard(
+                  onOpenOverrideDialog: () =>
+                      AttendanceOverrideDialog.show(context),
+                ),
                 const SizedBox(height: 24),
                 Text(
                   'Quick access',

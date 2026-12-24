@@ -94,6 +94,24 @@ abstract final class CrmPermissions {
   static const String notificationsView = 'notifications.view';
   static const String notificationsManage = 'notifications.manage';
 
+  // Task Management (modeled on tve-task-manager)
+  static const String taskViewAssigned = 'task.view_assigned';
+  static const String taskViewAll = 'task.view_all';
+  static const String taskCreate = 'task.create';
+  static const String taskAssign = 'task.assign';
+  static const String taskUpdateStatus = 'task.update_status';
+  static const String taskComment = 'task.comment';
+
+  // Geofencing & Attendance Overrides
+  static const String attendancePunchGeofence = 'attendance.punch_geofence';
+  static const String attendanceClientVisit = 'attendance.client_visit';
+  static const String attendanceOverridePast = 'attendance.override_past';
+  static const String attendanceOverrideFuture = 'attendance.override_future';
+
+  // Unified Employee Onboarding & Sync
+  static const String userProvisionEmployee = 'user.provision_employee';
+  static const String userForcePasswordReset = 'user.force_password_reset';
+
   /// Canonical mapping of permission identifiers to their owning CRM modules.
   static const Map<String, CrmModule> _moduleByPermission = {
     leadViewAssigned: CrmModule.leadManagement,
@@ -169,6 +187,18 @@ abstract final class CrmPermissions {
     approvalsExport: CrmModule.approvalsNotifications,
     notificationsView: CrmModule.approvalsNotifications,
     notificationsManage: CrmModule.approvalsNotifications,
+    attendancePunchGeofence: CrmModule.hrPayroll,
+    attendanceClientVisit: CrmModule.hrPayroll,
+    attendanceOverridePast: CrmModule.hrPayroll,
+    attendanceOverrideFuture: CrmModule.hrPayroll,
+    taskViewAssigned: CrmModule.approvalsNotifications,
+    taskViewAll: CrmModule.approvalsNotifications,
+    taskCreate: CrmModule.approvalsNotifications,
+    taskAssign: CrmModule.approvalsNotifications,
+    taskUpdateStatus: CrmModule.approvalsNotifications,
+    taskComment: CrmModule.approvalsNotifications,
+    userProvisionEmployee: CrmModule.hrPayroll,
+    userForcePasswordReset: CrmModule.hrPayroll,
   };
 
   /// Returns whether [permission] is a recognized permission identifier.

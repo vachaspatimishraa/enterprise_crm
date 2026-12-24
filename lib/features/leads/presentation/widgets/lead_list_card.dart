@@ -29,15 +29,15 @@ class LeadListCard extends StatelessWidget {
     return Card(
       elevation: 0,
       color: (isSelectionMode && isSelected)
-          ? colorScheme.primaryContainer.withAlpha(50)
-          : null,
+          ? colorScheme.primaryContainer.withValues(alpha: 0.45)
+          : colorScheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         side: BorderSide(
           color: (isSelectionMode && isSelected)
               ? colorScheme.primary
               : colorScheme.outlineVariant,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
