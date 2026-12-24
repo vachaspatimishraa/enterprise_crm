@@ -184,4 +184,8 @@ class TaskApiRepository {
       data: {'message': message},
     );
   }
+
+  Future<void> deleteTask(String taskId) async {
+    await dio.delete<void>('/tasks/$taskId');
+  }
 }

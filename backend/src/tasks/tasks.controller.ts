@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -97,5 +98,10 @@ export class TasksController {
     @Body() dto: TaskCommentDto,
   ) {
     return this.tasksService.addComment(req.user, id, dto.message);
+  }
+
+  @Delete(':id')
+  remove(@Req() req: { user: AuthUser }, @Param('id') id: string) {
+    return this.tasksService.remove(req.user, id);
   }
 }

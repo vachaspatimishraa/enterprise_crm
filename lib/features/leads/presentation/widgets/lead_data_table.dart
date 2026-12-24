@@ -126,7 +126,7 @@ class LeadDataTable extends StatelessWidget {
               selected: isSelectionMode && isSelected,
               onSelectChanged: isSelectionMode
                   ? (canSelect ? (_) => onToggleSelect?.call(lead) : null)
-                  : null,
+                  : (onViewLead != null ? (_) => onViewLead!(lead) : null),
               cells: [
                 if (isSelectionMode)
                   DataCell(

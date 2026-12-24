@@ -244,4 +244,15 @@ class TaskListCubit extends Cubit<TaskListState> {
     repository.addComment(taskId, authorName: authorName, message: message);
     await load();
   }
+
+  Future<void> deleteTask(String taskId) async {
+    final api = TaskApiRepository.active;
+    if (api != null) {
+      await api.deleteTask(taskId);
+      await load();
+      return;
+    }
+    repository.deleteTask(taskId);
+    await load();
+  }
 }

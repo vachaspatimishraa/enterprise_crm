@@ -4,6 +4,7 @@ import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../notifications/domain/services/notification_dispatcher.dart';
+import '../../data/repositories/api_lead_repository.dart';
 import '../../domain/entities/lead.dart';
 import '../../domain/entities/lead_source.dart';
 import '../../domain/policies/lead_access_policy.dart';
@@ -279,13 +280,102 @@ class _LeadDetailsViewState extends State<_LeadDetailsView> {
     }
   }
 
+  LeadRepository? _tryReadRepo(BuildContext context) {
+    try {
+      return context.read<LeadRepository>();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _canDeleteLead(BuildContext context) {
+    final user = widget.currentUser;
+    if (user != null) return user.isAdmin || user.hasPermission('lead.delete');
+    try {
+      final authState = context.read<AuthCubit>().state;
+      if (authState is AuthAuthenticated) {
+        return authState.user.isAdmin ||
+            authState.user.hasPermission('lead.delete');
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  Future<void> _confirmDeleteLead(BuildContext context) async {
+    final repo = widget.repository ?? _tryReadRepo(context);
+    if (repo is! ApiLeadRepository) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) => AlertDialog(
+        key: const Key('delete_lead_confirm_dialog'),
+        title: const Text('Delete Lead?'),
+        content: const Text(
+          'Are you sure you want to permanently delete this lead along with its comments, call activities, and follow-ups? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Delete Lead'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await repo.deleteLead(widget.leadId);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Lead deleted successfully.')),
+        );
+        widget.onLeadAssigned?.call();
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            content: Text('Failed to delete lead: $e'),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Lead Details')),
+      appBar: AppBar(
+        title: const Text('Lead Details'),
+        actions: [
+          if ((widget.repository ?? _tryReadRepo(context))
+                  is ApiLeadRepository &&
+              _canDeleteLead(context))
+            IconButton(
+              key: const Key('lead_details_delete_button'),
+              tooltip: 'Delete Lead',
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                color: colorScheme.error,
+              ),
+              onPressed: () => _confirmDeleteLead(context),
+            ),
+        ],
+      ),
       body: BlocBuilder<LeadDetailsCubit, LeadDetailsState>(
         builder: (context, state) {
           return switch (state) {

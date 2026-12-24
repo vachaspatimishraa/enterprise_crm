@@ -219,4 +219,9 @@ class ApiLeadRepository implements LeadRepository {
       'Server-side lead export is scheduled for the next release.',
     );
   }
+
+  /// Permanently deletes a lead (and cascades comments/call activities/follow-ups).
+  Future<void> deleteLead(String leadId) async {
+    await dio.delete<void>('/leads/$leadId');
+  }
 }

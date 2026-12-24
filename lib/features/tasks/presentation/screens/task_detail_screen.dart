@@ -112,6 +112,42 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     }
   }
 
+  Future<void> _confirmDeleteTask(BuildContext context, CrmTask task) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) => AlertDialog(
+        key: const Key('delete_task_confirm_dialog'),
+        title: const Text('Delete Task?'),
+        content: Text(
+          'Are you sure you want to permanently delete "${task.title}"? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Delete Task'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await context.read<TaskListCubit>().deleteTask(task.id);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Task deleted successfully.')),
+      );
+      Navigator.of(context).pop(true);
+    }
+  }
+
   void _postComment(BuildContext context, CrmTask task) {
     final msg = _commentCtrl.text.trim();
     if (msg.isEmpty) return;
@@ -157,7 +193,16 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 icon: const Icon(Icons.assignment_ind_outlined, size: 18),
                 label: const Text('Assign / Reassign'),
               ),
-              const SizedBox(width: 8),
+              IconButton(
+                key: const Key('task_detail_delete_button'),
+                tooltip: 'Delete Task',
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: colorScheme.error,
+                ),
+                onPressed: () => _confirmDeleteTask(context, task),
+              ),
+              const SizedBox(width: 4),
             ],
           ),
           body: ListView(

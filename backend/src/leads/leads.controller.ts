@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -125,5 +126,10 @@ export class LeadsController {
     @Body() dto: LeadCommentDto,
   ) {
     return this.leadsService.addComment(req.user, id, dto.message);
+  }
+
+  @Delete(':id')
+  remove(@Req() req: { user: AuthUser }, @Param('id') id: string) {
+    return this.leadsService.remove(req.user, id);
   }
 }

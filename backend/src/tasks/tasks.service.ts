@@ -214,4 +214,27 @@ export class TasksService {
       include: { author: { select: { id: true, fullName: true } } },
     });
   }
+
+  async remove(user: AuthUser, id: string) {
+    const task = await this.findOne(user, id);
+    if (!isPrivilegedRole(user.role) && task.createdById !== user.sub) {
+      throw new ForbiddenException(
+        'Only managers, admins, or the task creator can delete this task',
+      );
+    }
+    await this.prisma.$transaction([
+      this.prisma.auditLog.create({
+        data: {
+          orgId: user.orgId,
+          actorId: user.sub,
+          entityType: 'TASK',
+          entityId: id,
+          action: 'DELETE_TASK',
+          metadata: { code: task.code, title: task.title },
+        },
+      }),
+      this.prisma.task.delete({ where: { id } }),
+    ]);
+    return { deleted: true, id };
+  }
 }

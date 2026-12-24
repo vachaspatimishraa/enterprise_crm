@@ -325,4 +325,25 @@ export class LeadsService {
       include: { author: { select: { id: true, fullName: true } } },
     });
   }
+
+  async remove(user: AuthUser, id: string) {
+    if (!isPrivilegedRole(user.role)) {
+      throw new ForbiddenException('Only managers or admins can delete leads');
+    }
+    const lead = await this.findOne(user, id);
+    await this.prisma.$transaction([
+      this.prisma.auditLog.create({
+        data: {
+          orgId: user.orgId,
+          actorId: user.sub,
+          entityType: 'LEAD',
+          entityId: id,
+          action: 'DELETE_LEAD',
+          metadata: { code: lead.code, name: lead.name },
+        },
+      }),
+      this.prisma.lead.delete({ where: { id } }),
+    ]);
+    return { deleted: true, id };
+  }
 }

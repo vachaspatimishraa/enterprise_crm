@@ -126,4 +126,8 @@ class MockTaskRepository {
     _tasks[idx] = updated;
     return updated;
   }
+
+  void deleteTask(String taskId) {
+    _tasks.removeWhere((t) => t.id == taskId);
+  }
 }
