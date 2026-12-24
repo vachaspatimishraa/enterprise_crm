@@ -21,7 +21,7 @@ class BackendNotificationRepository implements NotificationRepository {
 
   BackendNotificationRepository({
     required this.dio,
-    this.basePath = '/api/v1',
+    this.basePath = '',
   });
 
   NotificationNetworkException _mapError(dynamic error) {

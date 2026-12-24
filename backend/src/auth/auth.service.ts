@@ -88,7 +88,7 @@ export class AuthService implements OnModuleInit {
         .toLowerCase();
       const adminName =
         this.config.get<string>('SEED_ADMIN_NAME')?.trim() || 'Super Admin';
-      const passwordHash = await bcrypt.hash(adminPassword, 12);
+      const passwordHash = await bcrypt.hash(adminPassword, 10);
 
       await this.prisma.user.create({
         data: {
@@ -275,7 +275,7 @@ export class AuthService implements OnModuleInit {
     const ok = await bcrypt.compare(currentPassword, dbUser.passwordHash);
     if (!ok) throw new BadRequestException('Current password is incorrect');
 
-    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const passwordHash = await bcrypt.hash(newPassword, 10);
     await this.prisma.user.update({
       where: { id: dbUser.id },
       data: { passwordHash, mustChangePassword: false },
@@ -457,7 +457,7 @@ export class AuthService implements OnModuleInit {
       },
     });
 
-    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const passwordHash = await bcrypt.hash(newPassword, 10);
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: user!.id },
@@ -590,7 +590,7 @@ export class AuthService implements OnModuleInit {
       throw new ConflictException('A user with this email or userId already exists');
     }
 
-    const passwordHash = await bcrypt.hash(dto.temporaryPassword, 12);
+    const passwordHash = await bcrypt.hash(dto.temporaryPassword, 10);
     const created = await this.prisma.user.create({
       data: {
         orgId: actor.orgId,
@@ -699,7 +699,7 @@ export class AuthService implements OnModuleInit {
   async adminResetPassword(actor: AuthUser, id: string, newPassword: string) {
     this.assertAdmin(actor);
     await this.getUserById(actor, id);
-    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const passwordHash = await bcrypt.hash(newPassword, 10);
 
     await this.prisma.$transaction([
       this.prisma.user.update({

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/security/auth_token_vault.dart';
 import '../../../../core/services/employee_directory_service.dart';
+import '../../../notifications/data/services/live_notification_poller.dart';
 import '../../domain/entities/account_type.dart';
 import '../../domain/entities/crm_module.dart';
 import '../../domain/entities/current_user.dart';
@@ -54,6 +55,11 @@ class ApiAuthRepository implements AuthRepository {
 
     return CurrentUser(
       id: (json['sub'] ?? json['id'] ?? '').toString(),
+      userId: json['userId']?.toString(),
+      email: json['email']?.toString(),
+      phone: json['phone']?.toString(),
+      department: json['department']?.toString(),
+      role: roleStr,
       displayName: (json['fullName'] ?? json['displayName'] ?? '').toString(),
       accountType: isAdmin ? AccountType.admin : AccountType.user,
       modules: modules,
@@ -89,8 +95,9 @@ class ApiAuthRepository implements AuthRepository {
       );
       _currentUser = user;
 
-      // Best-effort sync of company employee directory after login
+      // Best-effort sync of company employee directory & start sound alerts
       _syncEmployees();
+      LiveNotificationPoller.active?.start();
       return user;
     } catch (e) {
       throw AuthException(_extractMessage(e, 'Invalid credentials'));
@@ -135,6 +142,7 @@ class ApiAuthRepository implements AuthRepository {
     } finally {
       await vault.clearSession();
       _currentUser = null;
+      LiveNotificationPoller.active?.stop();
       EmployeeDirectoryService.instance.replaceAll(const []);
     }
   }

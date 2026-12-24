@@ -11,8 +11,19 @@ sealed class CrmNavDestination {
 
   const factory CrmNavDestination.dashboard() = CrmNavDashboard;
   const factory CrmNavDestination.tasks() = CrmNavTasks;
+  const factory CrmNavDestination.myAttendance() = CrmNavMyAttendance;
   const factory CrmNavDestination.module(CrmModule module) = CrmNavModule;
   const factory CrmNavDestination.usersAndAccess() = CrmNavUsersAndAccess;
+}
+
+class CrmNavMyAttendance extends CrmNavDestination {
+  const CrmNavMyAttendance();
+
+  @override
+  bool operator ==(Object other) => other is CrmNavMyAttendance;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
 }
 
 class CrmNavTasks extends CrmNavDestination {
@@ -140,6 +151,19 @@ class CrmSideNavbar extends StatelessWidget {
                       collapsed: isCompact,
                       accentColor: colorScheme.primary,
                       onTap: () => onSelect(const CrmNavDestination.tasks()),
+                    ),
+                    _NavItemTile(
+                      key: const Key('side_nav_my_attendance'),
+                      icon: Icons.fingerprint_rounded,
+                      activeIcon: Icons.fingerprint_rounded,
+                      label: user.isSuperAdmin
+                          ? 'Attendance Policy'
+                          : 'My Attendance',
+                      selected: selected is CrmNavMyAttendance,
+                      collapsed: isCompact,
+                      accentColor: colorScheme.primary,
+                      onTap: () =>
+                          onSelect(const CrmNavDestination.myAttendance()),
                     ),
                     if (permittedModules.isNotEmpty) ...[
                       const SizedBox(height: 14),

@@ -3,10 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../features/auth/domain/entities/crm_module.dart';
 import '../../../../features/auth/domain/entities/current_user.dart';
-import '../../../../features/dashboard/presentation/mappers/crm_module_presentation.dart';
 import '../../data/mock/mock_permission_catalog.dart';
 import '../../domain/inputs/create_managed_user_input.dart';
 import '../../domain/repositories/user_management_repository.dart';
+import '../widgets/hybrid_module_permission_dropdown.dart';
 
 /// Admin-only screen for creating new standard user accounts with assigned
 /// modules and permissions.
@@ -27,8 +27,25 @@ class CreateUserScreen extends StatefulWidget {
 class _CreateUserScreenState extends State<CreateUserScreen> {
   final _formKey = GlobalKey<FormState>();
   final _userIdController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _displayNameController = TextEditingController();
   final _passwordController = TextEditingController();
+  String _selectedDepartment = 'Lead';
+
+  static const List<String> _departments = [
+    'Lead',
+    'Sales',
+    'Calling',
+    'Management',
+    'HR',
+    'Payroll',
+    'Warehouse',
+    'Procurement',
+    'Dispatch',
+    'Vendor Management',
+    'Finance',
+  ];
 
   final Set<CrmModule> _selectedModules = {};
   final Set<String> _selectedPermissions = {};
@@ -40,6 +57,8 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
   @override
   void dispose() {
     _userIdController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
     _displayNameController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -65,50 +84,6 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
         _selectedPermissions.remove(permissionId);
       } else {
         _selectedPermissions.add(permissionId);
-      }
-    });
-  }
-
-  bool? get _isAllPermissionsChecked {
-    final relevantDefs = _selectedModules.isEmpty
-        ? MockPermissionCatalog.definitions.map((d) => d.id).toSet()
-        : MockPermissionCatalog.definitions
-            .where((d) => _selectedModules.contains(d.module))
-            .map((d) => d.id)
-            .toSet();
-
-    if (relevantDefs.isEmpty) return false;
-    final selectedCount =
-        relevantDefs.where((p) => _selectedPermissions.contains(p)).length;
-    if (selectedCount == relevantDefs.length && _selectedModules.isNotEmpty) {
-      return true;
-    }
-    if (selectedCount == 0) return false;
-    return null;
-  }
-
-  void _toggleAllPermissions() {
-    setState(() {
-      if (_selectedModules.isEmpty) {
-        _selectedModules.addAll(CrmModule.values);
-        _selectedPermissions.addAll(
-          MockPermissionCatalog.definitions.map((d) => d.id),
-        );
-        return;
-      }
-
-      final relevantDefs = MockPermissionCatalog.definitions
-          .where((d) => _selectedModules.contains(d.module))
-          .map((d) => d.id)
-          .toSet();
-
-      final isAllChecked = relevantDefs.isNotEmpty &&
-          relevantDefs.every((p) => _selectedPermissions.contains(p));
-
-      if (isAllChecked) {
-        _selectedPermissions.removeAll(relevantDefs);
-      } else {
-        _selectedPermissions.addAll(relevantDefs);
       }
     });
   }
@@ -164,6 +139,14 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
       final input = CreateManagedUserInput(
         userId: trimmedUserId,
         displayName: trimmedDisplayName,
+        email: _emailController.text.trim(),
+        phone: _phoneController.text.trim(),
+        department: _selectedDepartment,
+        role: _selectedDepartment == 'Management'
+            ? 'MANAGER'
+            : (_selectedDepartment == 'Lead' || _selectedDepartment == 'Sales')
+            ? 'FIELD_SALES'
+            : 'EMPLOYEE',
         modules: _selectedModules,
         permissions: _selectedPermissions,
       );
@@ -358,6 +341,77 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
                             ),
                             const SizedBox(height: 16),
 
+                            // Work Email
+                            TextFormField(
+                              key: const Key('create_user_email_field'),
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: const InputDecoration(
+                                labelText: 'Work Email *',
+                                hintText: 'e.g. jane@company.com',
+                                helperText:
+                                    'Exact email saved to profile and used for OTP password resets',
+                                prefixIcon: Icon(Icons.email_outlined),
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: (val) {
+                                final v = (val ?? '').trim();
+                                if (v.isEmpty || !v.contains('@')) {
+                                  return 'Enter a valid work email.';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Phone & Department / Field
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    key: const Key('create_user_phone_field'),
+                                    controller: _phoneController,
+                                    keyboardType: TextInputType.phone,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Phone Number',
+                                      hintText: '+91 98000 00000',
+                                      prefixIcon: Icon(Icons.phone_outlined),
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: DropdownButtonFormField<String>(
+                                    key: const Key(
+                                      'create_user_department_field',
+                                    ),
+                                    initialValue: _selectedDepartment,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Department / Field *',
+                                      prefixIcon: Icon(Icons.work_outline),
+                                      border: OutlineInputBorder(),
+                                    ),
+                                    items: _departments
+                                        .map(
+                                          (d) => DropdownMenuItem(
+                                            value: d,
+                                            child: Text(d),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (v) {
+                                      if (v != null) {
+                                        setState(() => _selectedDepartment = v);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+
                             // Temporary Password
                             TextFormField(
                               key: const Key('create_user_password_field'),
@@ -399,9 +453,9 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Module Access
+                    // Module Access & Permissions (Hybrid Searchable Dropdown)
                     Text(
-                      'MODULE ACCESS',
+                      'MODULE ACCESS & PERMISSIONS',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: colorScheme.primary,
@@ -410,122 +464,32 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Select which business modules this user can view and interact with.',
+                      'Select modules and permissions via the hybrid dropdown, or leave empty for a normal employee (Punch In/Out & Leave only).',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: colorScheme.outlineVariant),
-                      ),
-                      color: colorScheme.surfaceContainerLowest,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: CrmModule.values.map((module) {
-                            final isSelected = _selectedModules.contains(
-                              module,
-                            );
-                            return FilterChip(
-                              key: Key('create_user_module_${module.name}'),
-                              avatar: Icon(
-                                module.icon,
-                                size: 18,
-                                color: isSelected
-                                    ? colorScheme.onPrimaryContainer
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                              label: Text(module.displayName),
-                              selected: isSelected,
-                              onSelected: (_) => _toggleModule(module),
-                              showCheckmark: true,
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Permissions
-                    Text(
-                      'PERMISSIONS',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.primary,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Granular permissions based strictly on selected modules.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: colorScheme.outlineVariant),
-                      ),
-                      color: colorScheme.surfaceContainerLowest,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CheckboxListTile(
-                              key: const Key(
-                                'create_user_all_permissions_checkbox',
-                              ),
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: const Text(
-                                'All Permissions',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              subtitle: Text(
-                                _selectedModules.isEmpty
-                                    ? 'Select all modules and allow all permissions'
-                                    : 'Allow all permissions for selected modules',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              value: _isAllPermissionsChecked,
-                              tristate: true,
-                              onChanged: (_) => _toggleAllPermissions(),
-                              controlAffinity: ListTileControlAffinity.leading,
-                            ),
-                            const Divider(height: 16),
-                            if (_selectedModules.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12.0,
-                                ),
-                                child: Text(
-                                  'Select one or more modules above to configure permissions.',
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              )
-                            else
-                              ..._buildPermissionSections(
-                                theme,
-                                colorScheme,
-                              ),
-                          ],
-                        ),
-                      ),
+                    HybridModulePermissionDropdown(
+                      selectedModules: _selectedModules,
+                      selectedPermissions: _selectedPermissions,
+                      onToggleModule: _toggleModule,
+                      onTogglePermission: _togglePermission,
+                      onToggleAllForModule: _toggleAllForModule,
+                      onSelectAll: () {
+                        setState(() {
+                          _selectedModules.addAll(CrmModule.values);
+                          _selectedPermissions.addAll(
+                            MockPermissionCatalog.definitions.map((d) => d.id),
+                          );
+                        });
+                      },
+                      onApplyNormalEmployeePreset: () {
+                        setState(() {
+                          _selectedModules.clear();
+                          _selectedPermissions.clear();
+                        });
+                      },
                     ),
                     const SizedBox(height: 32),
 
@@ -566,102 +530,5 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
         ),
       ),
     );
-  }
-
-  List<Widget> _buildPermissionSections(
-    ThemeData theme,
-    ColorScheme colorScheme,
-  ) {
-    final widgets = <Widget>[];
-
-    for (final module in _selectedModules) {
-      final moduleDefs = MockPermissionCatalog.definitions
-          .where((d) => d.module == module)
-          .toList();
-
-      if (moduleDefs.isEmpty) continue;
-
-      if (widgets.isNotEmpty) {
-        widgets.add(const Divider(height: 24));
-      }
-
-      final modulePermissionIds = moduleDefs.map((d) => d.id).toSet();
-      final isModuleAllChecked = modulePermissionIds.isNotEmpty &&
-          modulePermissionIds.every((p) => _selectedPermissions.contains(p));
-
-      widgets.add(
-        Row(
-          children: [
-            Icon(module.icon, size: 16, color: colorScheme.primary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                module.displayName,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            TextButton.icon(
-              key: Key('create_user_select_all_${module.name}'),
-              onPressed: () => _toggleAllForModule(module),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              ),
-              icon: Icon(
-                isModuleAllChecked
-                    ? Icons.check_box_outlined
-                    : Icons.check_box_outline_blank,
-                size: 16,
-              ),
-              label: Text(
-                isModuleAllChecked ? 'Deselect All' : 'Select All',
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
-          ],
-        ),
-      );
-      widgets.add(const SizedBox(height: 8));
-
-      for (final def in moduleDefs) {
-        final isChecked = _selectedPermissions.contains(def.id);
-        widgets.add(
-          CheckboxListTile(
-            key: Key('create_user_permission_${def.id}'),
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(def.displayName),
-            subtitle: Text(
-              def.id,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            value: isChecked,
-            onChanged: (_) => _togglePermission(def.id),
-            controlAffinity: ListTileControlAffinity.leading,
-          ),
-        );
-      }
-    }
-
-    if (widgets.isEmpty) {
-      widgets.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8.0),
-          child: Text(
-            'The selected module(s) do not define granular permissions.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return widgets;
   }
 }

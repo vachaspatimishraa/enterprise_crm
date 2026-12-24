@@ -60,8 +60,12 @@ model Organization {
   leads             Lead[]
   leadCallActivities LeadCallActivity[]
   leadFollowUps     LeadFollowUp[]
-  tasks             Task[]
-  auditLogs         AuditLog[]
+  tasks              Task[]
+  auditLogs          AuditLog[]
+  attendancePolicy   AttendancePolicy?
+  attendanceLogs     AttendanceLog[]
+  leaveRequests      LeaveRequest[]
+  notifications      Notification[]
 }
 
 model User {
@@ -96,6 +100,10 @@ model User {
   leadComments       LeadComment[]
   taskComments       TaskComment[]
   auditLogs          AuditLog[]
+  attendanceLogs     AttendanceLog[]
+  leaveApplications  LeaveRequest[]     @relation("LeaveApplicant")
+  leaveReviews       LeaveRequest[]     @relation("LeaveReviewer")
+  notifications      Notification[]
 
   @@unique([orgId, email])
   @@unique([orgId, userId])
@@ -283,4 +291,119 @@ model AuditLog {
 
   @@index([orgId, entityType, entityId, createdAt])
   @@index([orgId, actorId, createdAt])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  LATE
+  ON_LEAVE
+}
+
+enum AttendanceSource {
+  GEOFENCE
+  HR_OVERRIDE
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum NotificationCategory {
+  MESSAGE
+  TASK
+  LEAD
+  ATTENDANCE
+  LEAVE
+  SYSTEM
+}
+
+model AttendancePolicy {
+  id                   String   @id @default(uuid())
+  orgId                String   @unique
+  officeName           String   @default("Head Office")
+  officeLat            Float    @default(28.5706)
+  officeLng            Float    @default(77.3260)
+  geofenceRadiusMeters Float    @default(150)
+  timeZone             String   @default("Asia/Kolkata")
+  punchInStartMinutes  Int      @default(560)  // 09:20 AM
+  punchInEndMinutes    Int      @default(580)  // 09:40 AM
+  punchOutStartMinutes Int      @default(1100) // 06:20 PM
+  punchOutEndMinutes   Int      @default(1120) // 06:40 PM
+  updatedById          String?
+  updatedAt            DateTime @updatedAt
+  createdAt            DateTime @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+}
+
+model AttendanceLog {
+  id             String           @id @default(uuid())
+  orgId          String
+  userId         String
+  date           String           // YYYY-MM-DD in org policy timeZone
+  punchInAt      DateTime?
+  punchOutAt     DateTime?
+  status         AttendanceStatus @default(PRESENT)
+  latitude       Float?
+  longitude      Float?
+  distanceMeters Float?
+  insideGeofence Boolean          @default(true)
+  isMockLocation Boolean          @default(false)
+  source         AttendanceSource @default(GEOFENCE)
+  overrideReason String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId, date])
+  @@index([orgId, date])
+  @@index([orgId, userId, date])
+}
+
+model LeaveRequest {
+  id           String      @id @default(uuid())
+  orgId        String
+  userId       String
+  leaveType    String      // Casual | Sick | Earned | Unpaid
+  startDate    String      // YYYY-MM-DD
+  endDate      String      // YYYY-MM-DD
+  reason       String
+  status       LeaveStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User         @relation("LeaveApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy   User?        @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([orgId, userId, createdAt])
+  @@index([orgId, status, createdAt])
+}
+
+model Notification {
+  id              String               @id @default(uuid())
+  orgId           String
+  recipientUserId String
+  title           String
+  body            String
+  category        NotificationCategory @default(SYSTEM)
+  referenceType   String?
+  referenceId     String?
+  isRead          Boolean              @default(false)
+  readAt          DateTime?
+  createdAt       DateTime             @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  recipient    User         @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, recipientUserId, isRead, createdAt])
 }

@@ -3,12 +3,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { NotificationCategory } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, isPrivilegedRole } from '../auth/auth.types';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class LeadsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   private serialize(lead: any) {
     return {
@@ -273,6 +278,17 @@ export class LeadsService {
         metadata: { from: lead.assignedUserId, to: assigneeId },
       },
     });
+    if (assigneeId !== user.sub) {
+      await this.notifications.create({
+        orgId: user.orgId,
+        recipientUserId: assigneeId,
+        title: `New Lead Assigned: ${updated.code}`,
+        body: `${user.fullName} assigned lead "${updated.name || updated.businessName || updated.code}" to you.`,
+        category: NotificationCategory.LEAD,
+        referenceType: 'LEAD',
+        referenceId: id,
+      });
+    }
     return this.serialize(updated);
   }
 

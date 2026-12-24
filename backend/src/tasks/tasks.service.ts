@@ -3,13 +3,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { TaskPriority, TaskStatus } from '@prisma/client';
+import { TaskPriority, TaskStatus, NotificationCategory } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, isPrivilegedRole } from '../auth/auth.types';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class TasksService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async list(
     user: AuthUser,
@@ -115,6 +119,18 @@ export class TasksService {
       },
     });
 
+    if (assignee.id !== user.sub) {
+      await this.notifications.create({
+        orgId: user.orgId,
+        recipientUserId: assignee.id,
+        title: `New Task Assigned: ${task.code}`,
+        body: `${user.fullName} assigned "${task.title}" to you.`,
+        category: NotificationCategory.TASK,
+        referenceType: 'TASK',
+        referenceId: task.id,
+      });
+    }
+
     return task;
   }
 
@@ -170,6 +186,18 @@ export class TasksService {
         },
       }),
     ]);
+
+    if (assignee.id !== user.sub) {
+      await this.notifications.create({
+        orgId: user.orgId,
+        recipientUserId: assignee.id,
+        title: `Task Reassigned: ${task.code}`,
+        body: `${user.fullName} reassigned "${task.title}" to you.`,
+        category: NotificationCategory.TASK,
+        referenceType: 'TASK',
+        referenceId: task.id,
+      });
+    }
 
     return updated;
   }

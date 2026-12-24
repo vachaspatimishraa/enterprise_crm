@@ -75,10 +75,14 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
   @override
   void initState() {
     super.initState();
-    _userIdController = TextEditingController(text: widget.user.id);
+    _userIdController = TextEditingController(
+      text: widget.user.effectiveUserId,
+    );
     _nameController = TextEditingController(text: widget.user.displayName);
     _emailController = TextEditingController(
-      text: '${widget.user.id}@enterprise-crm.internal',
+      text: widget.user.effectiveEmail.isNotEmpty
+          ? widget.user.effectiveEmail
+          : 'Not set',
     );
   }
 

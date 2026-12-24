@@ -26,11 +26,11 @@ class SessionTokenData {
   }
 
   Map<String, dynamic> toJson() => {
-        'access_token': accessToken,
-        'refresh_token': refreshToken,
-        'expires_at': expiresAt?.toIso8601String(),
-        'user_id': userId,
-      };
+    'access_token': accessToken,
+    'refresh_token': refreshToken,
+    'expires_at': expiresAt?.toIso8601String(),
+    'user_id': userId,
+  };
 
   factory SessionTokenData.fromJson(Map<String, dynamic> json) {
     final expiresStr = json['expires_at'] as String?;
@@ -44,14 +44,19 @@ class SessionTokenData {
 }
 
 /// Enterprise Vault for cryptographic credential storage and token lifecycle.
+///
+/// Caches the active session in memory so repeated API calls avoid slow
+/// hardware keystore IPC reads on every HTTP request.
 class AuthTokenVault {
   static const String _sessionKey = 'crm_auth_session_token';
   final SecureStorageService _storage;
+  SessionTokenData? _cached;
+  bool _loaded = false;
 
   AuthTokenVault({SecureStorageService? storage})
-      : _storage = storage ?? FlutterSecureStorageService();
+    : _storage = storage ?? FlutterSecureStorageService();
 
-  /// Saves the active authenticated session into secure storage.
+  /// Saves the active authenticated session into secure storage & memory cache.
   Future<void> saveSession({
     required String accessToken,
     String? refreshToken,
@@ -64,19 +69,26 @@ class AuthTokenVault {
       expiresAt: expiresAt,
       userId: userId,
     );
+    _cached = session;
+    _loaded = true;
     final serialized = jsonEncode(session.toJson());
     await _storage.write(key: _sessionKey, value: serialized);
   }
 
-  /// Retrieves the active session token data from secure storage.
+  /// Retrieves the active session token data (from memory cache when warm).
   Future<SessionTokenData?> getSession() async {
+    if (_loaded) return _cached;
     final raw = await _storage.read(key: _sessionKey);
-    if (raw == null || raw.isEmpty) return null;
+    _loaded = true;
+    if (raw == null || raw.isEmpty) {
+      _cached = null;
+      return null;
+    }
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      return SessionTokenData.fromJson(decoded);
+      _cached = SessionTokenData.fromJson(decoded);
+      return _cached;
     } catch (_) {
-      // Invalidate corrupted or tampered storage
       await clearSession();
       return null;
     }
@@ -96,6 +108,8 @@ class AuthTokenVault {
 
   /// Securely purges all authentication tokens and session data (e.g. on logout).
   Future<void> clearSession() async {
+    _cached = null;
+    _loaded = true;
     await _storage.delete(key: _sessionKey);
   }
 
@@ -106,4 +120,3 @@ class AuthTokenVault {
     return !session.isExpired;
   }
 }
-

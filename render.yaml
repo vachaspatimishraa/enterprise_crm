@@ -3,7 +3,7 @@ services:
     name: tve-enterprise-crm-api
     runtime: node
     plan: free
-    region: singapore
+    region: ohio
     rootDir: backend
     buildCommand: npm ci --include=dev && npx prisma generate && npm run build
     startCommand: npx prisma db push && npm run start:prod

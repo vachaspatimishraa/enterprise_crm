@@ -119,16 +119,22 @@ class ApiUserManagementRepository implements UserManagementRepository {
     required String temporaryPassword,
   }) async {
     try {
-      final email = input.userId.contains('@')
-          ? input.userId.trim().toLowerCase()
-          : '${input.userId.trim().toLowerCase()}@tvecrm.com';
+      final rawEmail = (input.email ?? '').trim().toLowerCase();
+      final email = rawEmail.isNotEmpty
+          ? rawEmail
+          : (input.userId.contains('@')
+                ? input.userId.trim().toLowerCase()
+                : '${input.userId.trim().toLowerCase()}@tvecrm.com');
       final res = await dio.post<Map<String, dynamic>>(
         '/users',
         data: {
           'userId': input.userId.trim().toLowerCase(),
           'email': email,
           'fullName': input.displayName.trim(),
-          'role': 'FIELD_SALES',
+          if (input.phone != null && input.phone!.trim().isNotEmpty)
+            'phone': input.phone!.trim(),
+          'department': (input.department ?? 'General').trim(),
+          'role': input.role ?? 'EMPLOYEE',
           'modules': input.modules.map((m) => m.name).toList(),
           'permissions': input.permissions.toList(),
           'temporaryPassword': temporaryPassword,

@@ -24,6 +24,7 @@ import '../../../hr/domain/repositories/employee_document_repository.dart';
 import '../../../hr/domain/repositories/employee_kpi_repository.dart';
 import '../../../hr/domain/repositories/employee_repository.dart';
 import '../../../hr/presentation/screens/employee_details_screen.dart';
+import '../../../hr/presentation/screens/my_attendance_screen.dart';
 import '../../../tasks/presentation/screens/tasks_workspace_screen.dart';
 import 'module_placeholder_screen.dart';
 import '../../../inventory/data/repositories/mock_inventory_repository.dart';
@@ -329,6 +330,9 @@ class _CrmNavigationShellState extends State<CrmNavigationShell> {
 
       case CrmNavTasks():
         return TasksWorkspaceScreen(user: widget.user);
+
+      case CrmNavMyAttendance():
+        return MyAttendanceScreen(user: widget.user);
 
       case CrmNavUsersAndAccess():
         return UsersAndAccessScreen(

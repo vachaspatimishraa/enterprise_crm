@@ -117,25 +117,10 @@ class _LoginScreenState extends State<LoginScreen> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    colorScheme.surface,
-                    colorScheme.primaryContainer.withValues(alpha: 0.25),
-                    colorScheme.surface,
-                  ]
-                : [
-                    colorScheme.surface,
-                    colorScheme.primaryContainer.withValues(alpha: 0.35),
-                    colorScheme.surfaceContainerLow,
-                  ],
-          ),
-        ),
-        child: SafeArea(
+      backgroundColor: isDark
+          ? const Color(0xFF0A0A0B)
+          : const Color(0xFFF5F6F5),
+      body: SafeArea(
           child: BlocConsumer<AuthCubit, AuthState>(
             listener: (context, state) {},
             builder: (context, state) {
@@ -149,15 +134,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   final formCard = ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 440),
                     child: Card(
-                      elevation: isDark ? 0 : 2,
-                      shadowColor: colorScheme.primary.withValues(alpha: 0.12),
-                      color: colorScheme.surface,
+                      elevation: isDark ? 0 : 1,
+                      shadowColor: Colors.black.withValues(alpha: 0.06),
+                      color: isDark ? const Color(0xFF131316) : Colors.white,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(20),
                         side: BorderSide(
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.8,
-                          ),
+                          color: isDark
+                              ? const Color(0xFF27272C)
+                              : const Color(0xFFE2E6E3),
                         ),
                       ),
                       child: Padding(
@@ -524,8 +509,7 @@ class _LoginScreenState extends State<LoginScreen> {
             },
           ),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildBrandMark(ColorScheme colorScheme, {double size = 72}) {
