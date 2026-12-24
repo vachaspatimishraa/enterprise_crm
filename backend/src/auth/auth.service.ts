@@ -304,10 +304,12 @@ export class AuthService implements OnModuleInit {
       'TVE Enterprise CRM';
 
     if (!apiKey || !senderEmail || apiKey.startsWith('CHANGE_ME')) {
-      this.logger.warn(
-        `Brevo not configured — skipping real email dispatch for ${maskEmail(toEmail)}.`,
+      this.logger.error(
+        `Brevo not configured (missing BREVO_API_KEY or BREVO_SENDER_EMAIL) for ${maskEmail(toEmail)}.`,
       );
-      return;
+      throw new BadRequestException(
+        'Email OTP service is not configured on the server. Set BREVO_API_KEY and BREVO_SENDER_EMAIL in Render.',
+      );
     }
 
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
