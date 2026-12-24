@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../dashboard/presentation/mappers/crm_module_presentation.dart';
+import '../../data/repositories/api_user_management_repository.dart';
 import '../../domain/entities/managed_user.dart';
 import '../../domain/entities/user_account_status.dart';
 import '../../domain/repositories/user_management_repository.dart';
@@ -39,6 +40,72 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
 
   UserManagementRepository _resolveRepository() {
     return widget.repository ?? context.read<UserManagementRepository>();
+  }
+
+  Future<void> _handleDeleteUser() async {
+    if (_isActionInProgress) return;
+    final repo = _resolveRepository();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) => AlertDialog(
+        key: const Key('delete_user_confirm_dialog'),
+        title: const Text('Delete / Remove User?'),
+        content: Text(
+          'Are you sure you want to permanently remove "${_user.displayName}" (@${_user.userId}) from the company directory?\n\n'
+          'They will lose login access immediately. If they authored historical leads/tasks, the account is safely archived so history stays intact.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Delete User'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isActionInProgress = true);
+    try {
+      if (repo is ApiUserManagementRepository) {
+        await repo.deleteUser(_user.id);
+      } else {
+        await repo.setUserStatus(
+          id: _user.id,
+          status: UserAccountStatus.disabled,
+        );
+      }
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Removed ${_user.displayName} from directory.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isActionInProgress = false);
+        messenger.showSnackBar(
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            content: Text(e.toString()),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _handleEditUser() async {
@@ -552,6 +619,23 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                                       : () => _handleEditUser(),
                                   icon: const Icon(Icons.edit_outlined),
                                   label: const Text('Edit User'),
+                                ),
+
+                              // Delete / Remove User (Normal users only)
+                              if (!_user.isAdmin)
+                                OutlinedButton.icon(
+                                  key: const Key('user_details_delete_button'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: colorScheme.error,
+                                    side: BorderSide(color: colorScheme.error),
+                                  ),
+                                  onPressed: _isActionInProgress
+                                      ? null
+                                      : () => _handleDeleteUser(),
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                  ),
+                                  label: const Text('Delete User'),
                                 ),
 
                               // Enable / Disable User (Normal users only)

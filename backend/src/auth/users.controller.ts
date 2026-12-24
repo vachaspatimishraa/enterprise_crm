@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -99,5 +100,10 @@ export class UsersController {
     @Body() dto: ResetPasswordDto,
   ) {
     return this.authService.adminResetPassword(req.user, id, dto.newPassword);
+  }
+
+  @Delete(':id')
+  remove(@Req() req: { user: AuthUser }, @Param('id') id: string) {
+    return this.authService.deleteUser(req.user, id);
   }
 }

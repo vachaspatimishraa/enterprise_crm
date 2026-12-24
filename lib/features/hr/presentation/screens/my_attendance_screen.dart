@@ -363,6 +363,58 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('attendance_policy_use_current_location'),
+                    icon: const Icon(Icons.my_location_rounded, size: 18),
+                    label: const Text('Use Current Location'),
+                    onPressed: () async {
+                      try {
+                        final enabled =
+                            await Geolocator.isLocationServiceEnabled();
+                        if (!enabled) {
+                          throw Exception('Turn on GPS / Location services.');
+                        }
+                        var perm = await Geolocator.checkPermission();
+                        if (perm == LocationPermission.denied) {
+                          perm = await Geolocator.requestPermission();
+                        }
+                        if (perm == LocationPermission.denied ||
+                            perm == LocationPermission.deniedForever) {
+                          throw Exception('Location permission denied.');
+                        }
+                        final pos = await Geolocator.getCurrentPosition(
+                          locationSettings: const LocationSettings(
+                            accuracy: LocationAccuracy.high,
+                          ),
+                        );
+                        setState(() {
+                          latCtrl.text = pos.latitude.toStringAsFixed(6);
+                          lngCtrl.text = pos.longitude.toStringAsFixed(6);
+                        });
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Captured current office coordinates!',
+                              ),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(
+                              backgroundColor: Theme.of(ctx).colorScheme.error,
+                              content: Text(
+                                e.toString().replaceFirst('Exception: ', ''),
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                  ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: radiusCtrl,

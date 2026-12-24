@@ -202,4 +202,15 @@ class ApiUserManagementRepository implements UserManagementRepository {
       throw UserManagementException(_err(e, 'Failed to reset password'));
     }
   }
+
+  /// Permanently removes (or archives if historical CRM records exist) a user
+  /// from the company directory and syncs [EmployeeDirectoryService].
+  Future<void> deleteUser(String id) async {
+    try {
+      await dio.delete<void>('/users/$id');
+      await getUsers();
+    } catch (e) {
+      throw UserManagementException(_err(e, 'Failed to delete user'));
+    }
+  }
 }

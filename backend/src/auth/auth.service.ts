@@ -723,4 +723,90 @@ export class AuthService implements OnModuleInit {
 
     return { ok: true };
   }
+
+  async deleteUser(actor: AuthUser, id: string) {
+    this.assertAdmin(actor);
+    if (actor.sub === id) {
+      throw new ForbiddenException('You cannot delete your own account.');
+    }
+    const target = await this.prisma.user.findFirst({
+      where: { id, orgId: actor.orgId },
+    });
+    if (!target) throw new NotFoundException('User not found');
+    if (target.role === UserRole.SUPER_ADMIN) {
+      throw new ForbiddenException('Super Admin accounts cannot be deleted.');
+    }
+
+    // Check if the user has historical records with required FK constraints
+    const [createdLeads, createdTasks, leadComments, taskComments, callActs, fuEvents] =
+      await Promise.all([
+        this.prisma.lead.count({ where: { createdById: id } }),
+        this.prisma.task.count({ where: { createdById: id } }),
+        this.prisma.leadComment.count({ where: { authorId: id } }),
+        this.prisma.taskComment.count({ where: { authorId: id } }),
+        this.prisma.leadCallActivity.count({ where: { performedByUserId: id } }),
+        this.prisma.followUpEvent.count({ where: { performedByUserId: id } }),
+      ]);
+
+    const hasHistory =
+      createdLeads + createdTasks + leadComments + taskComments + callActs + fuEvents > 0;
+
+    if (hasHistory) {
+      // Soft-remove so historical CRM/Audit records stay intact
+      await this.prisma.$transaction([
+        this.prisma.lead.updateMany({
+          where: { orgId: actor.orgId, assignedToId: id },
+          data: { assignedToId: null },
+        }),
+        this.prisma.refreshToken.updateMany({
+          where: { userId: id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        }),
+        this.prisma.user.update({
+          where: { id },
+          data: {
+            isActive: false,
+            userId: `deleted_${Date.now()}_${target.userId}`.slice(0, 60),
+            email: `deleted_${Date.now()}_${target.email}`,
+            modules: [],
+            permissions: [],
+          },
+        }),
+        this.prisma.auditLog.create({
+          data: {
+            orgId: actor.orgId,
+            actorId: actor.sub,
+            entityType: 'USER',
+            entityId: id,
+            action: 'ARCHIVE_DELETE_USER',
+            metadata: { originalUserId: target.userId, originalEmail: target.email },
+          },
+        }),
+      ]);
+      return { deleted: true, mode: 'archived' };
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.lead.updateMany({
+        where: { orgId: actor.orgId, assignedToId: id },
+        data: { assignedToId: null },
+      }),
+      this.prisma.task.deleteMany({
+        where: { orgId: actor.orgId, assignedToId: id },
+      }),
+      this.prisma.auditLog.create({
+        data: {
+          orgId: actor.orgId,
+          actorId: actor.sub,
+          entityType: 'USER',
+          entityId: id,
+          action: 'DELETE_USER',
+          metadata: { originalUserId: target.userId, originalEmail: target.email },
+        },
+      }),
+      this.prisma.user.delete({ where: { id } }),
+    ]);
+
+    return { deleted: true, mode: 'hard' };
+  }
 }
