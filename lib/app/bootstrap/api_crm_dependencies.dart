@@ -1,6 +1,7 @@
 import '../../core/config/app_config.dart';
 import '../../core/logging/crm_logger.dart';
 import '../../core/network/api_client.dart';
+import '../../core/network/backend_warmup_service.dart';
 import '../../core/security/auth_token_vault.dart';
 import '../../features/approvals/data/repositories/backend_approval_repository.dart';
 import '../../features/approvals/data/services/default_approval_bridge.dart';
@@ -113,6 +114,9 @@ CrmDependencies createProductionApiDependencies({
     'Bootstrap',
     'Assembling production API dependencies for: $baseUri',
   );
+
+  // Fire-and-forget health ping to wake Render & Neon while user enters login ID/password.
+  BackendWarmupService.instance.warmUp(baseUri);
 
   // Load existing mock bundle as clean transitional fallbacks for endpoints
   // not yet implemented by the concrete backend.

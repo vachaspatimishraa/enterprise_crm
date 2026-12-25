@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/network/backend_warmup_service.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../bloc/auth_cubit.dart';
 import '../bloc/auth_state.dart';
@@ -436,30 +437,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.verified_user_outlined,
-                                    size: 14,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      widget.appConfig.dataSourceMode ==
-                                              DataSourceMode.api
-                                          ? 'Connected to Enterprise API'
-                                          : 'Local Enterprise Sandbox Mode',
-                                      style:
-                                          theme.textTheme.labelSmall?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              _buildFooterStatus(theme, colorScheme),
                             ],
                           ),
                         ),
@@ -510,6 +488,99 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       );
+  }
+
+  Widget _buildFooterStatus(ThemeData theme, ColorScheme colorScheme) {
+    if (widget.appConfig.dataSourceMode != DataSourceMode.api) {
+      return SizedBox(
+        height: 18,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.verified_user_outlined,
+              size: 14,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Local Enterprise Sandbox Mode',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 18,
+      child: ValueListenableBuilder<BackendWarmupState>(
+        valueListenable: BackendWarmupService.instance.status,
+        builder: (context, warmup, _) {
+          final (Widget icon, String label, Color textColor) = switch (warmup) {
+            BackendWarmupState.warming => (
+                SizedBox(
+                  width: 11,
+                  height: 11,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.8,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                'Waking up server...',
+                colorScheme.onSurfaceVariant,
+              ),
+            BackendWarmupState.ready => (
+                Icon(
+                  Icons.check_circle_outline,
+                  size: 14,
+                  color: colorScheme.primary,
+                ),
+                'Server ready',
+                colorScheme.primary,
+              ),
+            BackendWarmupState.unreachable => (
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 14,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                'Server unreachable — retry on login',
+                colorScheme.onSurfaceVariant,
+              ),
+            BackendWarmupState.idle => (
+                Icon(
+                  Icons.verified_user_outlined,
+                  size: 14,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                'Connected to Enterprise API',
+                colorScheme.onSurfaceVariant,
+              ),
+          };
+
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              icon,
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelSmall?.copyWith(color: textColor),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   Widget _buildBrandMark(ColorScheme colorScheme, {double size = 72}) {
