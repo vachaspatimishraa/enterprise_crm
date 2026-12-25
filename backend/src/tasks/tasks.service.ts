@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { TaskPriority, TaskStatus, NotificationCategory } from '@prisma/client';
+import { JobQueueService } from '../common/job-queue.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, isPrivilegedRole } from '../auth/auth.types';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -13,37 +14,66 @@ export class TasksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly jobQueue: JobQueueService,
   ) {}
 
   async list(
     user: AuthUser,
-    params: { status?: TaskStatus; search?: string; linkedModule?: string },
+    params: {
+      status?: TaskStatus;
+      search?: string;
+      linkedModule?: string;
+      page?: number;
+      limit?: number;
+    },
   ) {
     const q = params.search?.trim();
+    const where: any = {
+      orgId: user.orgId,
+      ...(isPrivilegedRole(user.role) ? {} : { assignedToId: user.sub }),
+      ...(params.status ? { status: params.status } : {}),
+      ...(params.linkedModule ? { linkedModule: params.linkedModule } : {}),
+      ...(q
+        ? {
+            OR: [
+              { code: { contains: q, mode: 'insensitive' } },
+              { title: { contains: q, mode: 'insensitive' } },
+              { category: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+
+    const include = {
+      assignedTo: {
+        select: { id: true, fullName: true, department: true, email: true },
+      },
+      createdBy: { select: { id: true, fullName: true } },
+      _count: { select: { comments: true } },
+    };
+
+    // Optional pagination (#5) — preserves backward-compatible array response when omitted
+    if (params.page !== undefined || params.limit !== undefined) {
+      const page = Math.max(1, Number(params.page) || 1);
+      const limit = Math.min(100, Math.max(1, Number(params.limit) || 25));
+      const [items, total] = await this.prisma.$transaction([
+        this.prisma.task.findMany({
+          where,
+          include,
+          orderBy: { dueDate: 'asc' },
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        this.prisma.task.count({ where }),
+      ]);
+      return { items, total, page, limit };
+    }
+
     return this.prisma.task.findMany({
-      where: {
-        orgId: user.orgId,
-        ...(isPrivilegedRole(user.role) ? {} : { assignedToId: user.sub }),
-        ...(params.status ? { status: params.status } : {}),
-        ...(params.linkedModule ? { linkedModule: params.linkedModule } : {}),
-        ...(q
-          ? {
-              OR: [
-                { code: { contains: q, mode: 'insensitive' } },
-                { title: { contains: q, mode: 'insensitive' } },
-                { category: { contains: q, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
-      },
-      include: {
-        assignedTo: {
-          select: { id: true, fullName: true, department: true, email: true },
-        },
-        createdBy: { select: { id: true, fullName: true } },
-        _count: { select: { comments: true } },
-      },
+      where,
+      include,
       orderBy: { dueDate: 'asc' },
+      take: 200,
     });
   }
 
@@ -120,14 +150,16 @@ export class TasksService {
     });
 
     if (assignee.id !== user.sub) {
-      await this.notifications.create({
-        orgId: user.orgId,
-        recipientUserId: assignee.id,
-        title: `New Task Assigned: ${task.code}`,
-        body: `${user.fullName} assigned "${task.title}" to you.`,
-        category: NotificationCategory.TASK,
-        referenceType: 'TASK',
-        referenceId: task.id,
+      this.jobQueue.enqueue('notify-task-create', async () => {
+        await this.notifications.create({
+          orgId: user.orgId,
+          recipientUserId: assignee.id,
+          title: `New Task Assigned: ${task.code}`,
+          body: `${user.fullName} assigned "${task.title}" to you.`,
+          category: NotificationCategory.TASK,
+          referenceType: 'TASK',
+          referenceId: task.id,
+        });
       });
     }
 
@@ -188,14 +220,16 @@ export class TasksService {
     ]);
 
     if (assignee.id !== user.sub) {
-      await this.notifications.create({
-        orgId: user.orgId,
-        recipientUserId: assignee.id,
-        title: `Task Reassigned: ${task.code}`,
-        body: `${user.fullName} reassigned "${task.title}" to you.`,
-        category: NotificationCategory.TASK,
-        referenceType: 'TASK',
-        referenceId: task.id,
+      this.jobQueue.enqueue('notify-task-reassign', async () => {
+        await this.notifications.create({
+          orgId: user.orgId,
+          recipientUserId: assignee.id,
+          title: `Task Reassigned: ${task.code}`,
+          body: `${user.fullName} reassigned "${task.title}" to you.`,
+          category: NotificationCategory.TASK,
+          referenceType: 'TASK',
+          referenceId: task.id,
+        });
       });
     }
 

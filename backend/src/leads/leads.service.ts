@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { NotificationCategory } from '@prisma/client';
+import { CacheService } from '../common/cache.service';
+import { JobQueueService } from '../common/job-queue.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, isPrivilegedRole } from '../auth/auth.types';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -13,7 +15,13 @@ export class LeadsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly cache: CacheService,
+    private readonly jobQueue: JobQueueService,
   ) {}
+
+  private invalidateSummaryCache(orgId: string) {
+    this.cache.delByPrefix(`leads:summary:${orgId}`);
+  }
 
   private serialize(lead: any) {
     return {
@@ -99,36 +107,43 @@ export class LeadsService {
   }
 
   async summary(user: AuthUser) {
-    const scope = isPrivilegedRole(user.role)
-      ? { orgId: user.orgId }
-      : { orgId: user.orgId, assignedToId: user.sub };
+    const privileged = isPrivilegedRole(user.role);
+    const cacheKey = privileged
+      ? `leads:summary:${user.orgId}:all`
+      : `leads:summary:${user.orgId}:user:${user.sub}`;
 
-    const [totalLeads, assignedLeads, unassignedLeads, byStatus] =
-      await this.prisma.$transaction([
-        this.prisma.lead.count({ where: scope }),
-        this.prisma.lead.count({
-          where: { ...scope, assignedToId: { not: null } },
-        }),
-        this.prisma.lead.count({ where: { ...scope, assignedToId: null } }),
-        this.prisma.lead.groupBy({
-          by: ['status'],
-          where: scope,
-          _count: { _all: true },
-        } as any),
-      ]);
+    return this.cache.getOrSet(cacheKey, 15, async () => {
+      const scope = privileged
+        ? { orgId: user.orgId }
+        : { orgId: user.orgId, assignedToId: user.sub };
 
-    const statusCounts: Record<string, number> = {};
-    for (const row of byStatus as any[]) {
-      const key = row.status ?? 'Unstaged';
-      statusCounts[key] = row._count._all;
-    }
+      const [totalLeads, assignedLeads, unassignedLeads, byStatus] =
+        await this.prisma.$transaction([
+          this.prisma.lead.count({ where: scope }),
+          this.prisma.lead.count({
+            where: { ...scope, assignedToId: { not: null } },
+          }),
+          this.prisma.lead.count({ where: { ...scope, assignedToId: null } }),
+          this.prisma.lead.groupBy({
+            by: ['status'],
+            where: scope,
+            _count: { _all: true },
+          } as any),
+        ]);
 
-    return {
-      totalLeads,
-      assignedLeads,
-      unassignedLeads,
-      statusCounts,
-    };
+      const statusCounts: Record<string, number> = {};
+      for (const row of byStatus as any[]) {
+        const key = row.status ?? 'Unstaged';
+        statusCounts[key] = row._count._all;
+      }
+
+      return {
+        totalLeads,
+        assignedLeads,
+        unassignedLeads,
+        statusCounts,
+      };
+    });
   }
 
   async assignees(user: AuthUser) {
@@ -218,6 +233,7 @@ export class LeadsService {
         metadata: { code: lead.code, assignedToId: lead.assignedToId },
       },
     });
+    this.invalidateSummaryCache(user.orgId);
 
     return this.serialize(lead);
   }
@@ -255,6 +271,7 @@ export class LeadsService {
       },
       include: { assignedTo: { select: { id: true, fullName: true } } },
     });
+    this.invalidateSummaryCache(user.orgId);
     return this.serialize(updated);
   }
 
@@ -268,6 +285,7 @@ export class LeadsService {
       data: { assignedToId: assigneeId },
       include: { assignedTo: { select: { id: true, fullName: true } } },
     });
+    this.invalidateSummaryCache(user.orgId);
     await this.prisma.auditLog.create({
       data: {
         orgId: user.orgId,
@@ -279,14 +297,16 @@ export class LeadsService {
       },
     });
     if (assigneeId !== user.sub) {
-      await this.notifications.create({
-        orgId: user.orgId,
-        recipientUserId: assigneeId,
-        title: `New Lead Assigned: ${updated.code}`,
-        body: `${user.fullName} assigned lead "${updated.name || updated.businessName || updated.code}" to you.`,
-        category: NotificationCategory.LEAD,
-        referenceType: 'LEAD',
-        referenceId: id,
+      this.jobQueue.enqueue('notify-lead-assign', async () => {
+        await this.notifications.create({
+          orgId: user.orgId,
+          recipientUserId: assigneeId,
+          title: `New Lead Assigned: ${updated.code}`,
+          body: `${user.fullName} assigned lead "${updated.name || updated.businessName || updated.code}" to you.`,
+          category: NotificationCategory.LEAD,
+          referenceType: 'LEAD',
+          referenceId: id,
+        });
       });
     }
     return this.serialize(updated);
@@ -300,6 +320,7 @@ export class LeadsService {
       where: { orgId: user.orgId, id: { in: leadIds } },
       data: { assignedToId: assigneeId },
     });
+    this.invalidateSummaryCache(user.orgId);
     await this.prisma.auditLog.create({
       data: {
         orgId: user.orgId,
@@ -344,6 +365,7 @@ export class LeadsService {
       }),
       this.prisma.lead.delete({ where: { id } }),
     ]);
+    this.invalidateSummaryCache(user.orgId);
     return { deleted: true, id };
   }
 }

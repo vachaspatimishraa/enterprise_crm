@@ -2,6 +2,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/utils/debouncer.dart';
+import '../../../../core/widgets/crm_empty_state.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../data/repositories/mock_task_repository.dart';
 import '../../domain/entities/crm_task.dart';
@@ -34,10 +37,29 @@ class TasksWorkspaceScreen extends StatelessWidget {
   }
 }
 
-class _TasksWorkspaceView extends StatelessWidget {
+class _TasksWorkspaceView extends StatefulWidget {
   final CurrentUser user;
 
   const _TasksWorkspaceView({required this.user});
+
+  @override
+  State<_TasksWorkspaceView> createState() => _TasksWorkspaceViewState();
+}
+
+class _TasksWorkspaceViewState extends State<_TasksWorkspaceView> {
+  final Debouncer _searchDebouncer = Debouncer(
+    delay: const Duration(milliseconds: 300),
+  );
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  CurrentUser get user => widget.user;
+
+  @override
+  void dispose() {
+    _searchDebouncer.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   void _openTaskDetail(BuildContext context, CrmTask task) {
     final cubit = context.read<TaskListCubit>();
@@ -331,28 +353,109 @@ class _TasksWorkspaceView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
 
-              // Search bar
+              // Search bar (debounced 300ms — item #2)
               TextField(
-                onChanged: context.read<TaskListCubit>().setSearchQuery,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search, size: 19),
+                controller: _searchCtrl,
+                onChanged: (value) => _searchDebouncer.run(() {
+                  if (mounted) {
+                    context.read<TaskListCubit>().setSearchQuery(value);
+                  }
+                }),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search, size: 19),
+                  suffixIcon: state.searchQuery.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            context.read<TaskListCubit>().setSearchQuery('');
+                          },
+                        )
+                      : null,
                   hintText: 'Search tasks by title, assignee, ID, or module...',
                 ),
               ),
-              const SizedBox(height: 14),
-
-              // Task list
-              Expanded(
-                child: tasks.isEmpty
-                    ? Center(
+              if (state.error != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 18,
+                        color: colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
                         child: Text(
-                          'No tasks match the current filter.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+                          state.error!,
+                          style: TextStyle(
+                            color: colorScheme.onErrorContainer,
+                            fontSize: 13,
                           ),
                         ),
+                      ),
+                      TextButton(
+                        onPressed: () => context.read<TaskListCubit>().load(),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+
+              // Task list with skeleton loader (#8) and empty state CTA (#12)
+              Expanded(
+                child: state.isLoading && state.tasks.isEmpty
+                    ? const CrmSkeletonLoader(
+                        variant: CrmSkeletonVariant.list,
+                        itemCount: 5,
+                        message: 'Loading tasks...',
                       )
-                    : ListView.separated(
+                    : tasks.isEmpty
+                        ? CrmEmptyState(
+                            icon: Icons.task_alt_rounded,
+                            title: state.searchQuery.isNotEmpty ||
+                                    state.statusFilter != null ||
+                                    state.moduleFilter != null
+                                ? 'No matching tasks'
+                                : 'No tasks yet',
+                            subtitle: state.searchQuery.isNotEmpty ||
+                                    state.statusFilter != null ||
+                                    state.moduleFilter != null
+                                ? 'Try clearing your search or status filter.'
+                                : 'Create a task and assign it to any employee to get started.',
+                            primaryActionLabel: 'New Task',
+                            primaryActionIcon: Icons.add_task_rounded,
+                            onPrimaryAction: () => _openCreateDialog(context),
+                            secondaryActionLabel: state.searchQuery.isNotEmpty ||
+                                    state.statusFilter != null ||
+                                    state.moduleFilter != null
+                                ? 'Clear Filters'
+                                : null,
+                            onSecondaryAction: state.searchQuery.isNotEmpty ||
+                                    state.statusFilter != null ||
+                                    state.moduleFilter != null
+                                ? () {
+                                    _searchCtrl.clear();
+                                    final cubit = context.read<TaskListCubit>();
+                                    cubit.setSearchQuery('');
+                                    cubit.setStatusFilter(null);
+                                    cubit.setModuleFilter(null);
+                                  }
+                                : null,
+                          )
+                        : ListView.separated(
                         itemCount: tasks.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {

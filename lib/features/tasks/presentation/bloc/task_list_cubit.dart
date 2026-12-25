@@ -205,14 +205,41 @@ class TaskListCubit extends Cubit<TaskListState> {
     TaskStatus newStatus, {
     String? completionNote,
   }) async {
+    final previousTasks = state.tasks;
+    // Optimistic UI update (#9): reflect status immediately and roll back on error
+    final optimisticTasks = previousTasks
+        .map(
+          (t) => t.id == taskId
+              ? t.copyWith(
+                  status: newStatus,
+                  completionNote: completionNote ?? t.completionNote,
+                )
+              : t,
+        )
+        .toList(growable: false);
+    emit(state.copyWith(tasks: optimisticTasks, error: () => null));
+
     final api = TaskApiRepository.active;
     if (api != null) {
-      await api.updateStatus(taskId, newStatus, completionNote: completionNote);
-      await load();
+      try {
+        await api.updateStatus(
+          taskId,
+          newStatus,
+          completionNote: completionNote,
+        );
+      } catch (_) {
+        if (!isClosed) {
+          emit(
+            state.copyWith(
+              tasks: previousTasks,
+              error: () => 'Could not update task status. Reverted change.',
+            ),
+          );
+        }
+      }
       return;
     }
     repository.updateStatus(taskId, newStatus, completionNote: completionNote);
-    await load();
   }
 
   Future<void> reassignTask(

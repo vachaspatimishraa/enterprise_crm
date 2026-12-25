@@ -1,9 +1,31 @@
-import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsString, Length, MinLength } from 'class-validator';
 import { AuthService } from './auth.service';
 import { AuthUser } from './auth.types';
 import { JwtAuthGuard } from './jwt-auth.guard';
+
+const REFRESH_COOKIE = 'tve_refresh_token';
+
+function cookieOptions() {
+  const isProd = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/api/v1/auth',
+  };
+}
 
 class LoginDto {
   @IsOptional()
@@ -19,8 +41,9 @@ class LoginDto {
 }
 
 class RefreshDto {
+  @IsOptional()
   @IsString()
-  refreshToken!: string;
+  refreshToken?: string;
 }
 
 class LogoutDto {
@@ -84,17 +107,36 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto.identifier, dto.password, dto.orgSlug);
+  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: any) {
+    const result = await this.authService.login(
+      dto.identifier,
+      dto.password,
+      dto.orgSlug,
+    );
+    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    return result;
   }
 
   @Post('refresh')
-  refresh(@Body() dto: RefreshDto) {
-    return this.authService.refresh(dto.refreshToken);
+  async refresh(
+    @Body() dto: RefreshDto,
+    @Req() req: any,
+    @Res({ passthrough: true }) res: any,
+  ) {
+    const cookieToken = req.headers?.cookie
+      ?.split(';')
+      .map((s: string) => s.trim())
+      .find((s: string) => s.startsWith(`${REFRESH_COOKIE}=`))
+      ?.slice(REFRESH_COOKIE.length + 1);
+    const token = dto.refreshToken || cookieToken || '';
+    const result = await this.authService.refresh(token);
+    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    return result;
   }
 
   @Post('logout')
-  logout(@Body() dto: LogoutDto) {
+  async logout(@Body() dto: LogoutDto, @Res({ passthrough: true }) res: any) {
+    res.clearCookie(REFRESH_COOKIE, { path: '/api/v1/auth' });
     return this.authService.logout(dto.refreshToken);
   }
 

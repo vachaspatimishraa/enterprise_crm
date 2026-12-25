@@ -2,6 +2,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/crm_empty_state.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../data/services/attendance_api_service.dart';
 
@@ -704,9 +706,10 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
             const SizedBox(height: 16),
 
             if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
+              const CrmSkeletonLoader(
+                variant: CrmSkeletonVariant.list,
+                itemCount: 4,
+                message: 'Loading attendance records...',
               )
             else ...[
               // Pending leave approvals for HR/Admin
@@ -773,10 +776,12 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
               ),
               const SizedBox(height: 8),
               if (_records.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text('No attendance records in this date range.'),
+                Card(
+                  child: CrmEmptyState(
+                    icon: Icons.event_available_outlined,
+                    title: 'No attendance records',
+                    subtitle:
+                        'No punches were logged between ${_displayFmt.format(_fromDate)} and ${_displayFmt.format(_toDate)}.',
                   ),
                 )
               else
@@ -807,10 +812,18 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
               ),
               const SizedBox(height: 8),
               if (_myLeaves.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text('No leave requests submitted yet.'),
+                Card(
+                  child: CrmEmptyState(
+                    icon: Icons.beach_access_outlined,
+                    title: 'No leave requests yet',
+                    subtitle:
+                        'Need time off? Submit a leave request for HR approval.',
+                    primaryActionLabel: widget.user.isSuperAdmin
+                        ? null
+                        : 'Request Leave',
+                    primaryActionIcon: Icons.event_busy_outlined,
+                    onPrimaryAction:
+                        widget.user.isSuperAdmin ? null : _openLeaveDialog,
                   ),
                 )
               else

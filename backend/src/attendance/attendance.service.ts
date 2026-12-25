@@ -11,6 +11,8 @@ import {
   NotificationCategory,
   UserRole,
 } from '@prisma/client';
+import { CacheService } from '../common/cache.service';
+import { JobQueueService } from '../common/job-queue.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, isAdminRole, isPrivilegedRole } from '../auth/auth.types';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -73,22 +75,26 @@ export class AttendanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly cache: CacheService,
+    private readonly jobQueue: JobQueueService,
   ) {}
 
   async getPolicy(orgId: string) {
-    let policy = await this.prisma.attendancePolicy.findUnique({
-      where: { orgId },
-    });
-    if (!policy) {
-      policy = await this.prisma.attendancePolicy.create({
-        data: { orgId },
+    return this.cache.getOrSet(`attendance:policy:${orgId}`, 60, async () => {
+      let policy = await this.prisma.attendancePolicy.findUnique({
+        where: { orgId },
       });
-    }
-    return {
-      ...policy,
-      punchInWindowLabel: `${formatMinutes(policy.punchInStartMinutes)} – ${formatMinutes(policy.punchInEndMinutes)}`,
-      punchOutWindowLabel: `${formatMinutes(policy.punchOutStartMinutes)} – ${formatMinutes(policy.punchOutEndMinutes)}`,
-    };
+      if (!policy) {
+        policy = await this.prisma.attendancePolicy.create({
+          data: { orgId },
+        });
+      }
+      return {
+        ...policy,
+        punchInWindowLabel: `${formatMinutes(policy.punchInStartMinutes)} – ${formatMinutes(policy.punchInEndMinutes)}`,
+        punchOutWindowLabel: `${formatMinutes(policy.punchOutStartMinutes)} – ${formatMinutes(policy.punchOutEndMinutes)}`,
+      };
+    });
   }
 
   async updatePolicy(
@@ -138,6 +144,7 @@ export class AttendanceService {
         updatedById: user.sub,
       },
     });
+    this.cache.del(`attendance:policy:${user.orgId}`);
 
     await this.prisma.auditLog.create({
       data: {
@@ -411,14 +418,16 @@ export class AttendanceService {
       },
     });
 
-    await this.notifications.notifyAdminsAndManagers({
-      orgId: user.orgId,
-      excludeUserId: user.sub,
-      title: `Leave Request: ${user.fullName}`,
-      body: `${dto.leaveType} (${dto.startDate} to ${dto.endDate}) — ${dto.reason.trim()}`,
-      category: NotificationCategory.LEAVE,
-      referenceType: 'LEAVE',
-      referenceId: created.id,
+    this.jobQueue.enqueue('notify-leave-request', async () => {
+      await this.notifications.notifyAdminsAndManagers({
+        orgId: user.orgId,
+        excludeUserId: user.sub,
+        title: `Leave Request: ${user.fullName}`,
+        body: `${dto.leaveType} (${dto.startDate} to ${dto.endDate}) — ${dto.reason.trim()}`,
+        category: NotificationCategory.LEAVE,
+        referenceType: 'LEAVE',
+        referenceId: created.id,
+      });
     });
 
     return created;
@@ -476,14 +485,16 @@ export class AttendanceService {
       },
     });
 
-    await this.notifications.create({
-      orgId: user.orgId,
-      recipientUserId: req.userId,
-      title: `Leave ${decision === 'APPROVED' ? 'Approved' : 'Rejected'}`,
-      body: `Your ${req.leaveType} (${req.startDate} to ${req.endDate}) was ${status.toLowerCase()} by ${user.fullName}.`,
-      category: NotificationCategory.LEAVE,
-      referenceType: 'LEAVE',
-      referenceId: req.id,
+    this.jobQueue.enqueue('notify-leave-decision', async () => {
+      await this.notifications.create({
+        orgId: user.orgId,
+        recipientUserId: req.userId,
+        title: `Leave ${decision === 'APPROVED' ? 'Approved' : 'Rejected'}`,
+        body: `Your ${req.leaveType} (${req.startDate} to ${req.endDate}) was ${status.toLowerCase()} by ${user.fullName}.`,
+        category: NotificationCategory.LEAVE,
+        referenceType: 'LEAVE',
+        referenceId: req.id,
+      });
     });
 
     return updated;

@@ -6,15 +6,47 @@ import {
   Logger,
   NotFoundException,
   OnModuleInit,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { hash as argon2Hash, verify as argon2Verify } from '@node-rs/argon2';
 import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
+import { CacheService } from '../common/cache.service';
+import { CircuitBreaker } from '../common/circuit-breaker';
+import { JobQueueService } from '../common/job-queue.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, isAdminRole } from './auth.types';
+
+const ARGON2ID_OPTIONS = {
+  memoryCost: 19456, // 19 MiB (OWASP baseline)
+  timeCost: 2,
+  parallelism: 1,
+  outputLen: 32,
+};
+
+function isBcryptHash(stored: string): boolean {
+  return /^\$2[aby]\$/.test(stored);
+}
+
+async function hashPasswordArgon2id(plain: string): Promise<string> {
+  return argon2Hash(plain, ARGON2ID_OPTIONS);
+}
+
+async function verifyPasswordWithLegacy(
+  plain: string,
+  storedHash: string,
+): Promise<{ valid: boolean; needsUpgrade: boolean }> {
+  if (isBcryptHash(storedHash)) {
+    const valid = await bcrypt.compare(plain, storedHash);
+    return { valid, needsUpgrade: valid };
+  }
+  const valid = await argon2Verify(storedHash, plain);
+  return { valid, needsUpgrade: false };
+}
 
 function hashToken(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');
@@ -30,12 +62,19 @@ function maskEmail(email: string): string {
 @Injectable()
 export class AuthService implements OnModuleInit {
   private readonly logger = new Logger(AuthService.name);
+  private readonly brevoBreaker = new CircuitBreaker('brevo-otp', 3, 30_000);
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
+    private readonly cache: CacheService,
+    private readonly jobQueue: JobQueueService,
   ) {}
+
+  private invalidateEmployeeCache(orgId: string) {
+    this.cache.delByPrefix(`employees:${orgId}`);
+  }
 
   async onModuleInit() {
     await this.ensureSeedAdmin();
@@ -88,7 +127,7 @@ export class AuthService implements OnModuleInit {
         .toLowerCase();
       const adminName =
         this.config.get<string>('SEED_ADMIN_NAME')?.trim() || 'Super Admin';
-      const passwordHash = await bcrypt.hash(adminPassword, 10);
+      const passwordHash = await hashPasswordArgon2id(adminPassword);
 
       await this.prisma.user.create({
         data: {
@@ -208,19 +247,36 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const valid = await bcrypt.compare(password, user.passwordHash);
+    const { valid, needsUpgrade } = await verifyPasswordWithLegacy(
+      password,
+      user.passwordHash,
+    );
     if (!valid) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    await this.prisma.auditLog.create({
-      data: {
-        orgId: user.orgId,
-        actorId: user.id,
-        entityType: 'USER',
-        entityId: user.id,
-        action: 'LOGIN',
-      },
+    // Transparently upgrade legacy bcrypt hashes to Argon2id on login (#14)
+    if (needsUpgrade) {
+      const upgradedHash = await hashPasswordArgon2id(password);
+      this.jobQueue.enqueue('upgrade-password-argon2id', async () => {
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data: { passwordHash: upgradedHash },
+        });
+      });
+    }
+
+    // Non-blocking audit log write (#21)
+    this.jobQueue.enqueue('audit-login', async () => {
+      await this.prisma.auditLog.create({
+        data: {
+          orgId: user.orgId,
+          actorId: user.id,
+          entityType: 'USER',
+          entityId: user.id,
+          action: 'LOGIN',
+        },
+      });
     });
 
     return this.issueSession(user);
@@ -272,10 +328,13 @@ export class AuthService implements OnModuleInit {
     });
     if (!dbUser) throw new NotFoundException('User not found');
 
-    const ok = await bcrypt.compare(currentPassword, dbUser.passwordHash);
+    const { valid: ok } = await verifyPasswordWithLegacy(
+      currentPassword,
+      dbUser.passwordHash,
+    );
     if (!ok) throw new BadRequestException('Current password is incorrect');
 
-    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const passwordHash = await hashPasswordArgon2id(newPassword);
     await this.prisma.user.update({
       where: { id: dbUser.id },
       data: { passwordHash, mustChangePassword: false },
@@ -312,18 +371,22 @@ export class AuthService implements OnModuleInit {
       );
     }
 
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'api-key': apiKey,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        sender: { email: senderEmail, name: senderName },
-        to: [{ email: toEmail, name: fullName }],
-        subject: 'Your TVE CRM Password Reset OTP',
-        htmlContent: `
+    let res: Response;
+    try {
+      res = await this.brevoBreaker.execute(() =>
+        fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          signal: AbortSignal.timeout(8000),
+          headers: {
+            'api-key': apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            sender: { email: senderEmail, name: senderName },
+            to: [{ email: toEmail, name: fullName }],
+            subject: 'Your TVE CRM Password Reset OTP',
+            htmlContent: `
           <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e4e4e7;border-radius:12px;">
             <h2 style="color:#15803D;margin-top:0;">TVE Enterprise CRM</h2>
             <p>Hi ${fullName},</p>
@@ -334,8 +397,21 @@ export class AuthService implements OnModuleInit {
             <p style="color:#52525b;font-size:13px;">This code expires in 10 minutes. If you did not request this, you can safely ignore this email.</p>
           </div>
         `,
-      }),
-    });
+          }),
+        }),
+      );
+    } catch (err) {
+      const msg = (err as Error).message || 'Email provider unavailable';
+      this.logger.error(`Brevo OTP transport error: ${msg}`);
+      if (msg.includes('Circuit breaker')) {
+        throw new ServiceUnavailableException(
+          'Email OTP service is temporarily paused after repeated failures. Please retry shortly.',
+        );
+      }
+      throw new ServiceUnavailableException(
+        'Email OTP service timed out or is unreachable. Please retry.',
+      );
+    }
 
     if (!res.ok) {
       const raw = await res.text();
@@ -471,7 +547,7 @@ export class AuthService implements OnModuleInit {
       },
     });
 
-    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const passwordHash = await hashPasswordArgon2id(newPassword);
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: user!.id },
@@ -503,35 +579,39 @@ export class AuthService implements OnModuleInit {
 
   async listEmployees(orgId: string, search?: string) {
     const q = search?.trim();
-    return this.prisma.user.findMany({
-      where: {
-        orgId,
-        isActive: true,
-        ...(q
-          ? {
-              OR: [
-                { fullName: { contains: q, mode: 'insensitive' } },
-                { email: { contains: q, mode: 'insensitive' } },
-                { userId: { contains: q, mode: 'insensitive' } },
-                { phone: { contains: q, mode: 'insensitive' } },
-                { department: { contains: q, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
-      },
-      select: {
-        id: true,
-        userId: true,
-        fullName: true,
-        email: true,
-        phone: true,
-        department: true,
-        role: true,
-        isActive: true,
-      },
-      orderBy: { fullName: 'asc' },
-      take: 200,
-    });
+    const loader = () =>
+      this.prisma.user.findMany({
+        where: {
+          orgId,
+          isActive: true,
+          ...(q
+            ? {
+                OR: [
+                  { fullName: { contains: q, mode: 'insensitive' } },
+                  { email: { contains: q, mode: 'insensitive' } },
+                  { userId: { contains: q, mode: 'insensitive' } },
+                  { phone: { contains: q, mode: 'insensitive' } },
+                  { department: { contains: q, mode: 'insensitive' } },
+                ],
+              }
+            : {}),
+        },
+        select: {
+          id: true,
+          userId: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          department: true,
+          role: true,
+          isActive: true,
+        },
+        orderBy: { fullName: 'asc' },
+        take: 200,
+      });
+
+    if (q) return loader();
+    return this.cache.getOrSet(`employees:${orgId}:all`, 30, loader);
   }
 
   // --- Admin User & Access CRUD (Single Source of Truth) ---
@@ -604,7 +684,7 @@ export class AuthService implements OnModuleInit {
       throw new ConflictException('A user with this email or userId already exists');
     }
 
-    const passwordHash = await bcrypt.hash(dto.temporaryPassword, 10);
+    const passwordHash = await hashPasswordArgon2id(dto.temporaryPassword);
     const created = await this.prisma.user.create({
       data: {
         orgId: actor.orgId,
@@ -622,6 +702,7 @@ export class AuthService implements OnModuleInit {
       },
       select: this.userSelect(),
     });
+    this.invalidateEmployeeCache(actor.orgId);
 
     await this.prisma.auditLog.create({
       data: {
@@ -667,6 +748,7 @@ export class AuthService implements OnModuleInit {
       },
       select: this.userSelect(),
     });
+    this.invalidateEmployeeCache(actor.orgId);
 
     await this.prisma.auditLog.create({
       data: {
@@ -689,6 +771,7 @@ export class AuthService implements OnModuleInit {
       data: { isActive },
       select: this.userSelect(),
     });
+    this.invalidateEmployeeCache(actor.orgId);
 
     if (!isActive) {
       await this.prisma.refreshToken.updateMany({
@@ -713,7 +796,7 @@ export class AuthService implements OnModuleInit {
   async adminResetPassword(actor: AuthUser, id: string, newPassword: string) {
     this.assertAdmin(actor);
     await this.getUserById(actor, id);
-    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const passwordHash = await hashPasswordArgon2id(newPassword);
 
     await this.prisma.$transaction([
       this.prisma.user.update({
@@ -797,6 +880,7 @@ export class AuthService implements OnModuleInit {
           },
         }),
       ]);
+      this.invalidateEmployeeCache(actor.orgId);
       return { deleted: true, mode: 'archived' };
     }
 
@@ -820,6 +904,7 @@ export class AuthService implements OnModuleInit {
       }),
       this.prisma.user.delete({ where: { id } }),
     ]);
+    this.invalidateEmployeeCache(actor.orgId);
 
     return { deleted: true, mode: 'hard' };
   }

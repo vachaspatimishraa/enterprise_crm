@@ -54,8 +54,16 @@ export class TasksController {
     @Query('status') status?: TaskStatus,
     @Query('search') search?: string,
     @Query('linkedModule') linkedModule?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.tasksService.list(req.user, { status, search, linkedModule });
+    return this.tasksService.list(req.user, {
+      status,
+      search,
+      linkedModule,
+      page: page !== undefined ? Number(page) : undefined,
+      limit: limit !== undefined ? Number(limit) : undefined,
+    });
   }
 
   @Get(':id')
